@@ -13,7 +13,10 @@ serves them to any origin, so a browser app can read them directly. Please cache
 at most a few times a week.
 
 They contain **counts only**: no business names, no ABNs, no addresses. A single word appears
-(in the name-trend files) only if at least 20 new business names used it in some year.
+in the name-trend files only if, in some year, at least 20 new business names from at least 10
+different holders used it, or if it is on the rising or falling list (which needs 30 names
+from 15 holders). Holders are distinct ABNs; where ASIC no longer shows a cancelled name's ABN,
+the names registered on one day count as one holder.
 
 ## Conventions
 
@@ -28,9 +31,10 @@ They contain **counts only**: no business names, no ABNs, no addresses. A single
   `provisional_from` on can still grow a little as late records arrive.
 - **`null` means not measured** (for example, company deregistrations before our archive
   covers them), never zero.
-- **Every JSON file under `api/v1/` has a `meta` block:** `schema_version`, `dataset`,
-  `reporting_week`, `rules_version` (the industry rules that produced it), `attribution`,
-  `licence` and `source`. Every CSV has a `source` column.
+- **Every JSON file under `api/v1/` except `meta.json` has a `meta` block:** `schema_version`,
+  `dataset`, `reporting_week`, `rules_version` (the industry rules that produced it),
+  `attribution`, `licence` and `source`. `meta.json` and the files in `weeks/` carry
+  `schema_version` and `attribution` at the top level. Every CSV has a `source` column.
 - **Stability.** Fields may be added within `api/v1`. Removing a field or changing its meaning
   raises `schema_version` and moves the files to a new path (`api/v2`).
 
@@ -65,7 +69,8 @@ earlier) and five `tiles`:
 | `co_deregistrations` | Companies deregistered; `comparison_from` is when a year-on-year comparison becomes possible |
 
 Each tile has `week` (the reporting week's count), `four_weeks`, `four_weeks_year_ago`,
-`change` (the ratio minus one, or `null`) and `note`.
+`change` (the ratio minus one, or `null`) and `note`. The `abn_new` tile has `four_weeks` and
+`four_weeks_year_ago` only once a year of weekly comparisons exists.
 
 ### `api/v1/series/bn_weekly.json` · `co_weekly.json` · `monthly.json`
 
@@ -100,7 +105,7 @@ windows a year earlier (`w13_prev`, `w52_prev`). For each register in `registers
 |---|---|
 | `total`, `classified`, `unclassified` | Counts per window |
 | `structural` | Names that describe a structure, not an industry (trustee companies; for companies also super-fund trustees, home-unit companies and names that are just an ACN), kept out of the industry shares |
-| `categories` | One row per category: `id`, `name`, `division` (ANZSIC division letter), counts per window, and `top_keywords` (`[keyword, names]` pairs over the last 52 weeks) |
+| `categories` | One row per category: `id`, `name`, `division` (ANZSIC division letter), counts per window, and `top_keywords` (`[keyword, names]` pairs over the last 52 weeks, for keywords used by at least 20 names; for business names, from at least 10 holders) |
 | `divisions` | The same counts per ANZSIC division (`id`, `name`) |
 | `yearly` | Business names only: `years`, `total`, `unclassified` and `categories` (`id` → counts per year). `partial` marks years not fully covered |
 | `monthly` | `months`, `total` and `categories` (`id` → counts per month; `_none` = unclassified) |
@@ -120,8 +125,9 @@ labelled names the rules classified), `coverage` and `labelled`.
 ### `api/v1/words/index.json` and `api/v1/words/<letter>.json`
 
 Single words in business names, for the Name trends page. `index.json` lists every searchable
-word in `words` (used in at least `min_names_in_a_year` names in some year), the `years` and
-`months` covered, and the number of new names in each (`year_totals`, `month_totals`), so
+word in `words` (used in some year by at least `min_names_in_a_year` names from at least
+`min_holders_in_a_year` holders, plus every word on the rising and falling lists), the `years`
+and `months` covered, and the number of new names in each (`year_totals`, `month_totals`), so
 counts can be turned into rates. `partial` marks years not fully covered.
 
 Counts per word are in one file per first letter (`A.json` … `Z.json`, `0.json` for digits),
@@ -154,7 +160,8 @@ Company addresses are often an accountant's office, so company counts by place a
 
 Who holds the business names registered in the last 52 weeks (`window`): `bn_holders.entity`
 (individual, company, trust, partnership, super fund, government, other, unmatched),
-`abn_age_days` (how old the holder's ABN was when the name was registered) and
+`abn_age_days` (how old the holder's ABN was when the name was registered; `status_changed`
+counts ABNs cancelled or restarted since, which can't be dated) and
 `gst_when_matched`. `bn_holders_monthly` gives the entity split by month.
 `active_abns_by_status_month` counts ABNs **still active** in the latest extract by the month
 their current status began, with `gst_within_30_days`. That is not a count of new ABNs: ABNs

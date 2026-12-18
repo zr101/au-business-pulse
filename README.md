@@ -68,15 +68,18 @@ Pushing a change to the code, rules or site republishes from the existing archiv
   several business names.
 
 Found a wrong industry or a number that looks off? [Open an issue](https://github.com/zr101/au-business-pulse/issues)
-or suggest a rule change by pull request; CI measures every rule change against the
-labelled names and fails if accuracy drops.
+or suggest a rule change by pull request. Every rule change is measured against the labelled
+names, in CI and again before each publish, and is not published if its precision falls below
+85% or more than a point below the recorded baseline.
 
 ## Privacy
 
 The pipeline never reads the ABR's legal-name fields, so individuals' legal names never
-enter it. Published files hold counts and single words used by at least 20 names; a check
-in every build fails the publish if any output equals a registered name or contains a
-number that passes the ABN checksum. Logs, which are public, print counts only.
+enter it. Published files hold counts, and single words only once at least 20 names from at
+least 10 different holders used them in a year, so one business filing many names can't make
+a word appear. A check in every build fails the publish if any multi-word text in the output
+(other than our own category names, keywords and labels) equals a registered name, or any
+number passes the ABN checksum. Logs, which are public, print counts only.
 
 ## Run it locally
 
@@ -91,7 +94,7 @@ signed in. Then:
 
 ```sh
 uv run python -m pulse publish   # rebuilds data/
-cd site && npm ci && cp -R ../data public/data && npm run dev
+cd site && npm ci && rm -rf public/data && cp -R ../data public/data && npm run dev
 ```
 
 `PULSE_WORK` (default `~/.cache/au-business-pulse`) holds downloads and scratch databases,

@@ -6,7 +6,7 @@ keyword rules in `../industry_rules.yaml` can be checked against an independent 
 | File | What it holds |
 |---|---|
 | `company_dev.csv` | 500 names held by companies (company names, and business names held by a company). Used to **tune** the rules, so accuracy measured on it is optimistic. |
-| `company_test.csv` | 399 different names, drawn the same way. **Held out**: the published accuracy comes from this set, and CI fails if a rule change lowers its precision (`tests/test_gold.py`). |
+| `company_test.csv` | 399 different names, drawn the same way. **Held out**: the published accuracy comes from this set, and a rule change is not published if its precision falls below 85% or more than one point below the baseline (`tests/test_gold.py`, run in CI and before every publish). |
 | `baseline.json` | Accuracy on `company_test.csv` for the rules version it names. |
 
 Columns: `name` (the name as registered) and `label` (a category `id` from the rules, or `none`

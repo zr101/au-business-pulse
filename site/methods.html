@@ -58,7 +58,8 @@
         <p class="note">The labels were made by three AI labellers (Claude) working independently, without seeing the rules or their answers; the label is the majority vote.
           They are a consistent second opinion, not expert judgement. Rules were tuned on a separate development sample; the figures above come from a held-out sample,
           and the rule change above was decided after seeing it, so they may be slightly optimistic. Every change to the rules is checked against the same held-out sample
-          before it can go live (<a href="https://github.com/zr101/au-business-pulse/tree/main/rules/gold">labelled names and details</a>).</p>
+          before it can go live, and is not published if precision falls below 85% or more than a point below the recorded baseline
+          (<a href="https://github.com/zr101/au-business-pulse/tree/main/rules/gold">labelled names and details</a>).</p>
       </div>
     </section>
 
@@ -71,8 +72,8 @@
     <section class="section" id="downloads">
       <div class="section-head"><span class="section-num">05</span><h2>Downloads and API</h2></div>
       <div class="prose">
-        <p>Every number on the site is in these files, rebuilt each week. JSON files carry a <code>meta</code> block with a
-          <code>schema_version</code>; a breaking change would move to a new path (<code>api/v2</code>). CSV files end with a <code>source</code> column.
+        <p>Every number on the site is in these files, rebuilt each week. Each JSON file carries a <code>schema_version</code>, inside a
+          <code>meta</code> block with the attribution in the <code>api/v1</code> data files; a breaking change would move to a new path (<code>api/v2</code>). CSV files end with a <code>source</code> column.
           Free to reuse under CC BY 4.0 with the attribution below.</p>
       </div>
       <div class="table-wrap" data-slot="downloads"></div>
@@ -82,9 +83,11 @@
       <div class="section-head"><span class="section-num">06</span><h2>Privacy</h2></div>
       <div class="prose">
         <p>The site publishes counts, never contact details. The pipeline never reads the legal names of individuals from the ABN extract, and no sole trader's ABN
-          appears in any published file. Before anything is published, an automated check stops the run if any text in the output matches a registered name, or
-          any number could be an ABN.</p>
-        <p>Words are shown only when they appear in many names from many different holders, so a single business can't be singled out.</p>
+          appears in any published file. Before anything is published, an automated check stops the run if any multi-word text in the output (other than our own
+          category names, keywords and labels) matches a registered business or company name, or if any number could be an ABN.</p>
+        <p>A single word is published only once, in some year, at least 20 business names from at least 10 different holders used it; the rising and falling
+          lists need 30 names from 15 holders, and a deciding keyword is shown with its count only once 20 names used it. So one business filing many names
+          can't make a word appear. Where ASIC no longer shows a cancelled name's ABN, the names registered on one day count as one holder.</p>
       </div>
     </section>
 
