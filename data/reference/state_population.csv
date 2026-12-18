@@ -1,0 +1,10 @@
+state,population,period,source
+NSW,8681330,2026-Q2,"Australian Bureau of Statistics, National, state and territory population (ERP_Q), https://data.api.abs.gov.au/rest/data/ABS,ERP_Q,1.0.0/1.3.TOT..Q, CC BY 4.0"
+VIC,7171474,2026-Q2,"Australian Bureau of Statistics, National, state and territory population (ERP_Q), https://data.api.abs.gov.au/rest/data/ABS,ERP_Q,1.0.0/1.3.TOT..Q, CC BY 4.0"
+QLD,5761166,2026-Q2,"Australian Bureau of Statistics, National, state and territory population (ERP_Q), https://data.api.abs.gov.au/rest/data/ABS,ERP_Q,1.0.0/1.3.TOT..Q, CC BY 4.0"
+SA,1920514,2026-Q2,"Australian Bureau of Statistics, National, state and territory population (ERP_Q), https://data.api.abs.gov.au/rest/data/ABS,ERP_Q,1.0.0/1.3.TOT..Q, CC BY 4.0"
+WA,3110163,2026-Q2,"Australian Bureau of Statistics, National, state and territory population (ERP_Q), https://data.api.abs.gov.au/rest/data/ABS,ERP_Q,1.0.0/1.3.TOT..Q, CC BY 4.0"
+TAS,580797,2026-Q2,"Australian Bureau of Statistics, National, state and territory population (ERP_Q), https://data.api.abs.gov.au/rest/data/ABS,ERP_Q,1.0.0/1.3.TOT..Q, CC BY 4.0"
+NT,270184,2026-Q2,"Australian Bureau of Statistics, National, state and territory population (ERP_Q), https://data.api.abs.gov.au/rest/data/ABS,ERP_Q,1.0.0/1.3.TOT..Q, CC BY 4.0"
+ACT,490175,2026-Q2,"Australian Bureau of Statistics, National, state and territory population (ERP_Q), https://data.api.abs.gov.au/rest/data/ABS,ERP_Q,1.0.0/1.3.TOT..Q, CC BY 4.0"
+AUS,27990860,2026-Q2,"Australian Bureau of Statistics, National, state and territory population (ERP_Q), https://data.api.abs.gov.au/rest/data/ABS,ERP_Q,1.0.0/1.3.TOT..Q, CC BY 4.0"

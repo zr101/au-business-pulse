@@ -1,4 +1,4 @@
-"""python -m pulse check | capture | backfill | prune"""
+"""python -m pulse check | capture | backfill | publish | prune"""
 from __future__ import annotations
 
 import argparse
@@ -7,7 +7,7 @@ import subprocess
 import sys
 import traceback
 
-from . import backfill, capture, sources, state
+from . import backfill, capture, publish, sources, state
 from .util import PulseError, default_ctx, log, read_json
 
 
@@ -17,10 +17,15 @@ def _check(github_output: str | None) -> None:
     sources.assert_fresh(live)
     captured = (read_json(ctx.data / "sources.json") or {}).get("captured", {})
     todo = sources.changed(live, captured)
-    log(f"check: upstream changed since last capture: {sorted(todo) or 'none'}")
+    published = read_json(ctx.data / publish.API / "meta.json") or {}
+    stale = [why for why, yes in (("upstream changed", bool(todo)),
+                                  ("code changed", published.get("code_version") != publish.code_version()),
+                                  ("new capture", published.get("captured") != captured)) if yes]
+    log(f"check: upstream changed since last capture: {sorted(todo) or 'none'}; "
+        f"publish needed: {', '.join(stale) or 'no'}")
     if github_output:
         with open(github_output, "a") as f:
-            f.write(f"capture={'true' if todo else 'false'}\n")
+            f.write(f"capture={'true' if todo else 'false'}\npublish={'true' if stale else 'false'}\n")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -33,6 +38,7 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--force", action="store_true", help="re-capture the ASIC files even if unchanged")
     c = sub.add_parser("backfill", help="add 2010-2025 business-name cancellations to the state (once)")
     c.add_argument("--force", action="store_true", help="rebuild even if already built")
+    sub.add_parser("publish", help="rebuild the public aggregate files under data/")
     sub.add_parser("prune", help="delete old state assets")
     args = p.parse_args(argv)
     try:
@@ -45,6 +51,8 @@ def main(argv: list[str] | None = None) -> int:
                 log(f"capture: {e}; the next scheduled run will pick it up")
         elif args.cmd == "backfill":
             backfill.run(default_ctx(), force=args.force)
+        elif args.cmd == "publish":
+            publish.run(default_ctx())
         elif args.cmd == "prune":
             state.prune(default_ctx())
         return 0
