@@ -20,4 +20,8 @@ node_modules/
 site/dist/
 site/public/data/
 
+# Rebuilt by every publish and served from Pages; too bulky to keep a weekly history of in git.
+data/api/v1/words/
+data/csv/
+
 .DS_Store

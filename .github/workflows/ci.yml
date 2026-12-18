@@ -1,0 +1,45 @@
+name: ci
+
+# Tests and a site build for every pull request and push. No secrets: the pipeline tests run on
+# synthetic fixtures, and the site is built against a stub of the published data.
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "data/**"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install
+        run: uv sync --locked
+
+      - name: Tests (includes the classifier accuracy gate)
+        run: uv run --no-sync pytest -q
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Build site against stub data
+        run: |
+          mkdir -p site/public/data/api/v1
+          uv run --no-sync python -c "import json, pulse.publish as p; print(json.dumps({'attribution': p.ATTRIBUTION}))" \
+            > site/public/data/api/v1/meta.json
+          cd site
+          npm ci
+          npm run build

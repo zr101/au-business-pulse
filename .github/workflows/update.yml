@@ -2,9 +2,17 @@ name: update
 
 # Daily, at least three hours after every observed upstream upload (ABR Tue ~22:13 UTC,
 # companies Wed ~00:09 UTC, business names Thu ~23:43 UTC). Most days find nothing new.
+# A push that changes the code, rules or site republishes from the existing state.
 on:
   schedule:
     - cron: "17 3 * * *"
+  push:
+    branches: [main]
+    paths:
+      - "pulse/**"
+      - "rules/**"
+      - "site/**"
+      - "data/reference/**"
   workflow_dispatch:
     inputs:
       bootstrap:
@@ -19,6 +27,10 @@ on:
         description: "One-off: add 2010-2025 business-name cancellations to the state"
         type: boolean
         default: false
+      publish:
+        description: "Rebuild and redeploy the site even if nothing changed"
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -27,11 +39,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  capture:
+  build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     permissions:
       contents: write # commit data/ and upload the encrypted state asset
+    outputs:
+      site: ${{ steps.site.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -71,21 +85,80 @@ jobs:
           PULSE_WORK: ${{ runner.temp }}/pulse
         run: uv run --no-sync python -m pulse backfill
 
-      - name: Commit state pointer
-        if: steps.capture.outcome == 'success' || steps.backfill.outcome == 'success'
+      - name: Publish
+        id: publish
+        if: >-
+          steps.check.outputs.publish == 'true' || inputs.publish ||
+          steps.capture.outcome == 'success' || steps.backfill.outcome == 'success'
+        env:
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          PULSE_WORK: ${{ runner.temp }}/pulse
+        run: uv run --no-sync python -m pulse publish
+
+      # Runs even when publishing failed, so a new state asset is never left without its pointer.
+      # Published files are added only after a successful publish (which passed the privacy checks).
+      - name: Commit data
+        if: >-
+          always() && (steps.capture.outcome == 'success' || steps.backfill.outcome == 'success' ||
+          steps.publish.outcome == 'success')
+        env:
+          PUBLISHED: ${{ steps.publish.outcome == 'success' }}
         run: |
-          for f in data/state.json data/sources.json data/backfill.json; do
-            if [ -f "$f" ]; then git add "$f"; fi
+          paths=(data/state.json data/sources.json data/backfill.json)
+          if [ "$PUBLISHED" = "true" ]; then paths+=(data/api/v1 data/weeks); fi
+          for f in "${paths[@]}"; do
+            if [ -e "$f" ]; then git add -- "$f"; fi
           done
           if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-              commit -m "data: capture $(date -u +%F)"
+              commit -m "data: update $(date -u +%F)"
           git pull --rebase
           git push
 
+      - uses: actions/setup-node@v7
+        if: steps.publish.outcome == 'success'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Build site
+        id: site
+        if: steps.publish.outcome == 'success'
+        working-directory: site
+        run: |
+          npm ci
+          rm -rf public/data
+          cp -R ../data public/data
+          npm run build
+
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.site.outcome == 'success'
+        with:
+          path: site/dist
+
+      # Leftover assets are harmless and retried next time, so a failure here must not block the deploy.
       - name: Prune old state assets
         if: steps.capture.outcome == 'success' || steps.backfill.outcome == 'success'
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: uv run --no-sync python -m pulse prune
+
+  # Separate from the build, so a failed deployment can be re-run on its own.
+  deploy:
+    needs: build
+    if: needs.build.outputs.site == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
