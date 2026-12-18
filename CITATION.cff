@@ -1,0 +1,39 @@
+cff-version: 1.2.0
+message: "If you use these data or this software, please cite them as below. To cite one week's figures, cite that week's page on the record, which never changes."
+type: dataset
+title: "AU Business Pulse: new Australian business names and companies, week by week"
+authors:
+  - name: "AU Business Pulse"
+url: "https://zr101.github.io/au-business-pulse/"
+repository-code: "https://github.com/zr101/au-business-pulse"
+license:
+  - CC-BY-4.0
+  - MIT
+abstract: >-
+  Weekly counts of new Australian business names, companies and ABNs, by industry, place and
+  holder type, with business-name history from 2012 and name-word trends. Built automatically
+  from the ASIC Business Names Dataset, the ASIC Company Dataset and the ABN Bulk Extract
+  (CC BY 3.0 AU). Data and keyword rules are CC BY 4.0; code is MIT.
+keywords:
+  - Australia
+  - business registrations
+  - ASIC
+  - ABN
+  - open data
+  - industry classification
+references:
+  - type: dataset
+    title: "ASIC Business Names Dataset"
+    authors:
+      - name: "Australian Securities and Investments Commission"
+    url: "https://data.gov.au/data/dataset/asic-business-names"
+  - type: dataset
+    title: "ASIC Company Dataset"
+    authors:
+      - name: "Australian Securities and Investments Commission"
+    url: "https://data.gov.au/data/dataset/asic-companies"
+  - type: dataset
+    title: "ABN Bulk Extract"
+    authors:
+      - name: "Australian Business Register"
+    url: "https://data.gov.au/data/dataset/abn-bulk-extract"

@@ -9,3 +9,7 @@ CC BY 4.0, based on ASIC and Australian Business Register data (CC BY 3.0 AU)".
 Fields that come from the upstream registers remain licensed by their publishers under
 Creative Commons Attribution 3.0 Australia; see ATTRIBUTION.md for the sources and the
 changes we make.
+
+Not covered by this licence: data/reference/asic_published.csv, which quotes figures
+published by ASIC (© ASIC), and data/reference/state_population.csv, which is ABS data
+(CC BY 4.0, attributed to the ABS).
