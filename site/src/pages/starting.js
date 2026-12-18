@@ -1,13 +1,16 @@
 // Who's starting: who holds new business names, how new their ABN is, GST, trustee companies, ABNs.
 import { lineChart, rankBars } from '../lib/charts.js'
 import { figure } from '../lib/figure.js'
-import { $, addDays, api, date, failed, fill, h, initPage, int, month, pct, utc, weekRange } from '../lib/page.js'
+import { $, addDays, api, date, failed, fill, h, initPage, int, month, pct, scrollToHash, utc, weekRange } from '../lib/page.js'
 
 const ENTITY = {
   individual: 'Individuals (sole traders)', company: 'Companies', trust: 'Trusts', partnership: 'Partnerships',
   super_fund: 'Super funds', government: 'Government bodies', other: 'Other entities', unmatched: 'Not matched to an ABN',
 }
-const AGE = { '0-30': 'Under a month old', '31-365': '1 to 12 months old', over_365: 'Over a year old', unknown: 'Not matched to an ABN' }
+const AGE = {
+  '0-30': 'Under a month old', '31-365': '1 to 12 months old', over_365: 'Over a year old',
+  status_changed: 'ABN cancelled or restarted since', unknown: 'Not matched to an ABN',
+}
 const GST = { registered: 'Registered for GST', not_registered: 'Not registered', cancelled: 'GST registration cancelled', unmatched: 'Not matched to an ABN' }
 const iso = (d) => d.toISOString().slice(0, 10)
 const weekOf = (d) => `Week of ${weekRange(iso(d), addDays(iso(d), 6))}`
@@ -35,12 +38,13 @@ function holders(s) {
   shares(grid, { id: 'holders-entity', title: 'Who holds them', counts: s.bn_holders.entity, labels: ENTITY, rank: true, column: 'Holder',
     sub: `New business names, ${span}, by the type of ABN that holds them.` })
   shares(grid, { id: 'holders-age', title: 'How new the holder\'s ABN was', counts: s.bn_holders.abn_age_days, labels: AGE, column: 'Age of ABN',
-    sub: 'Age of the holder\'s ABN when the name was registered. Under a month usually means a brand-new business.' })
+    sub: 'Age of the holder\'s ABN when the name was registered. Under a month usually means a brand-new business. '
+      + 'An ABN cancelled or restarted since then can\'t be dated, so it is counted apart.' })
   shares(grid, { id: 'holders-gst', title: 'GST registration of the holder', counts: s.bn_holders.gst_when_matched, labels: GST, column: 'GST',
     sub: 'When the name was first matched to its ABN. Businesses must register once turnover reaches $75,000 a year.' })
 
   const m = s.bn_holders_monthly, x = m.months.map(utc)
-  const other = m.months.map((_, i) => Object.entries(m.entity).filter(([k]) => !['individual', 'company'].includes(k))
+  const other = m.months.map((_, i) => Object.entries(m.entity).filter(([k]) => !['individual', 'company', 'unmatched'].includes(k))
     .reduce((t, [, v]) => t + (v[i] ?? 0), 0))
   const series = [{ label: 'Individuals', values: m.entity.individual, color: 'var(--series-1)' },
     { label: 'Companies', values: m.entity.company, color: 'var(--series-2)' },
@@ -63,7 +67,7 @@ function trustees(co, week) {
   const x = co.weeks.slice(0, end + 1).map(utc), values = co.super_trustee.slice(0, end + 1)
   const title = 'New super-fund trustee companies each week'
   const f = figure($('[data-slot="trustees"]'), {
-    id: 'trustees', title,
+    id: 'trustees-weekly', title,
     sub: 'Companies registered to act as trustee of a self-managed super fund (ASIC subclass PSTC). They are counted in new companies, '
       + 'but kept out of the industry figures.',
   })
@@ -122,4 +126,4 @@ async function main() {
   trustees(co, week)
   abns(flows, s)
 }
-main().catch((e) => failed($('[data-slot="holders"]'), e))
+main().then(scrollToHash).catch((e) => failed($('[data-slot="holders"]'), e))

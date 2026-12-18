@@ -104,6 +104,7 @@ main { padding-bottom: 4rem; }
 .note { font-size: .88rem; color: var(--ink-2); max-width: 70ch; }
 .cols { display: grid; gap: 2.4rem 3rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
 .callout { border-left: 3px solid var(--ink); padding: .2rem 0 .2rem 1rem; margin: 1.2rem 0; font-size: .95rem; }
+.callout:empty { border: 0; padding: 0; margin: 0; } /* an empty live region stays rendered, so its first message is read out */
 .empty { color: var(--ink-2); font-size: .95rem; padding: 1.5rem 0; }
 .error { border-left: 3px solid var(--critical); padding-left: .8rem; font-size: .95rem; }
 

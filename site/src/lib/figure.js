@@ -11,12 +11,12 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(url), 2000)
 }
 
-function csv(columns, rows) {
+function csv(columns, rows, source) {
   const esc = (v) => {
     const s = v == null ? '' : String(v)
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
   }
-  const lines = [[...columns.map((c) => c.key), 'source'], ...rows.map((r) => [...columns.map((c) => r[c.key]), SOURCE])]
+  const lines = [[...columns.map((c) => c.key), 'source'], ...rows.map((r) => [...columns.map((c) => r[c.key]), source])]
   return lines.map((l) => l.map(esc).join(',')).join('\n') + '\n'
 }
 
@@ -31,7 +31,7 @@ function table(title, columns, rows) {
 }
 
 /** Wrap an exported chart SVG with its title and source line, using concrete colours. */
-function standalone(svg, title) {
+function standalone(svg, title, source) {
   const src = svg.cloneNode(true)
   const w = Math.ceil(+src.getAttribute('width') || svg.getBoundingClientRect().width)
   const ht = Math.ceil(+src.getAttribute('height') || svg.getBoundingClientRect().height)
@@ -46,7 +46,7 @@ function standalone(svg, title) {
   h('rect', { width: W, height: H, fill: colour('var(--page)') }),
   h('text', { x: pad, y: 28, 'font-size': 16, 'font-weight': 700, fill: colour('var(--ink)') }, title),
   src,
-  h('text', { x: pad, y: H - 16, 'font-size': 11, fill: colour('var(--ink-2)') }, `Source: ${SOURCE}. ${SITE}`))
+  h('text', { x: pad, y: H - 16, 'font-size': 11, fill: colour('var(--ink-2)') }, `Source: ${source}. ${SITE}`))
   return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(out)
 }
 
@@ -58,13 +58,13 @@ export function legend(items) {
 }
 
 /**
- * figure(parent, {id, title, sub, note, legend: [{label, color, kind}]})
+ * figure(parent, {id, title, sub, note, legend: [{label, color, kind}], source})
  * .draw(fn): fn(body, width) renders the chart and may return {svg: () => SVGElement}; re-run on
  *            resize and theme change.
  * .data({columns: [{key, label, num, format}], rows}): the table view and the CSV.
  */
 export function figure(parent, o) {
-  const id = o.id
+  const id = o.id, source = o.source ?? SOURCE
   const status = h('p', { class: 'viz-status', 'aria-live': 'polite' })
   const body = h('div', { class: 'viz-body' })
   const tableEl = h('div', { class: 'table-wrap', id: `${id}-table`, hidden: true })
@@ -124,14 +124,15 @@ export function figure(parent, o) {
   })
   csvBtn.addEventListener('click', () => {
     if (!dataSpec) return
-    download(`${id}.csv`, csv(dataSpec.columns, dataSpec.rows), 'text/csv;charset=utf-8')
+    download(`${id}.csv`, csv(dataSpec.columns, dataSpec.rows, source), 'text/csv;charset=utf-8')
     status.textContent = 'CSV downloaded'
   })
   svgBtn.addEventListener('click', () => {
-    if (body.hidden) redraw(true)
+    // With the table open, redraw() is a no-op, so draw the current chart into the hidden body first.
+    if (body.hidden && drawFn) rendered = drawFn(body, Math.floor(root.clientWidth)) || null
     const svg = rendered?.svg?.()
     if (!svg) { status.textContent = 'No chart to export'; return }
-    download(`${id}.svg`, standalone(svg, o.title), 'image/svg+xml')
+    download(`${id}.svg`, standalone(svg, o.title, source), 'image/svg+xml')
     status.textContent = 'SVG downloaded'
   })
   linkBtn.addEventListener('click', () => {

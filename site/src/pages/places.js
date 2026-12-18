@@ -1,7 +1,7 @@
 // Places: new registrations per 10,000 residents by state and territory, and the busiest postcodes.
 import { rankBars } from '../lib/charts.js'
 import { figure } from '../lib/figure.js'
-import { $, api, date, failed, fill, h, initPage, int, one, param, pct, setParams } from '../lib/page.js'
+import { $, api, date, failed, fill, h, initPage, int, one, param, pct, scrollToHash, setParams } from '../lib/page.js'
 
 const STATES = {
   NSW: 'New South Wales', VIC: 'Victoria', QLD: 'Queensland', WA: 'Western Australia', SA: 'South Australia',
@@ -75,7 +75,6 @@ function lookup(p) {
   $('[data-postcode]').addEventListener('submit', (e) => {
     e.preventDefault()
     const pc = input.value.trim()
-    out.hidden = false
     if (!/^\d{4}$/.test(pc)) { fill(out, 'Enter a four-digit postcode.'); return }
     const i = rank.get(pc)
     if (!i) {
@@ -91,7 +90,9 @@ function lookup(p) {
 async function main() {
   await initPage()
   const p = await api('places.json')
-  const statesFig = figure($('[data-slot="states"]'), { id: 'states', title: '' })
+  const statesFig = figure($('[data-slot="states"]'), {
+    id: 'states-rate', title: '', source: 'ASIC and ABR data (CC BY 3.0 AU) and ABS population (CC BY 4.0), via AU Business Pulse',
+  })
   const slot = $('[data-slot="postcodes"]')
   slot.append(h('p', { class: 'callout co-note', hidden: true }, 'Postcode counts are for business names only: companies often register at an ',
     'accountant\'s or adviser\'s address, which piles them into a few city postcodes.'))
@@ -105,4 +106,4 @@ async function main() {
   lookup(p)
   render()
 }
-main().catch((e) => failed($('[data-slot="states"]'), e))
+main().then(scrollToHash).catch((e) => failed($('[data-slot="states"]'), e))

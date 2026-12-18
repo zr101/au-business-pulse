@@ -150,6 +150,14 @@ export async function initPage() {
 }
 
 /** Show a failure where content should be, without hiding the rest of the page. */
+/** Scroll to the URL's #fragment once a page has built it: figures are created after their data loads,
+ * too late for the browser's own scroll. */
+export function scrollToHash() {
+  let id = location.hash.slice(1)
+  try { id = decodeURIComponent(id) } catch { return }
+  if (id) document.getElementById(id)?.scrollIntoView()
+}
+
 export function failed(el, err) {
   fill(el, h('p', { class: 'error' }, `Sorry, this part could not be loaded: ${err.message}.`))
   console.error(err)

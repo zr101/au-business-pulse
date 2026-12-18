@@ -1,7 +1,7 @@
 // Name trends: any word's share of new business names since 2012, rising and falling words, themes.
 import { dumbbells, lineChart } from '../lib/charts.js'
 import { figure } from '../lib/figure.js'
-import { $, api, date, failed, fill, h, initPage, int, month, one, param, setParams, utc } from '../lib/page.js'
+import { $, api, date, failed, fill, h, initPage, int, month, one, param, scrollToHash, setParams, utc } from '../lib/page.js'
 
 const COLOURS = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)']
 const SUGGEST = ['AI', 'PADEL', 'MATCHA', 'PEPTIDES', 'AGENTIC', 'NDIS', 'VAPE', 'CRYPTO', 'PICKLEBALL', 'SOLAR']
@@ -36,17 +36,21 @@ function wordCharts(idx) {
   const monthly = figure(grid, { id: 'word-monthly', title: '' })
   const known = new Set(idx.words)
   const status = $('[data-search-status]')
+  let latest = 0 // only the newest lookup may draw, whichever word's file arrives first
 
   return async function show(words) {
+    const seq = ++latest
     const ok = words.filter((w) => known.has(w)), missing = words.filter((w) => !known.has(w))
     fill(status, missing.length ? `${quoted(missing)} ${missing.length > 1 ? 'are' : 'is'} not in the word list: a word must be a single whole word `
-      + `that appears in at least ${idx.min_names_in_a_year} business names in some year since 2012.` : '')
+      + `that appears in at least ${idx.min_names_in_a_year} business names, from at least ${idx.min_holders_in_a_year} different holders, `
+      + 'in some year since 2012.' : '')
     yearly.root.hidden = monthly.root.hidden = !ok.length
     if (!ok.length) return
     $('#word').value = ok.join(', ')
     setParams({ word: ok.join(',') })
     yearly.loading(true); monthly.loading(true)
     const shards = Object.fromEntries(await Promise.all([...new Set(ok.map(shardOf))].map((k) => api(`words/${k}.json`).then((d) => [k, d]))))
+    if (seq !== latest) return
     yearly.loading(false); monthly.loading(false)
     const got = ok.map((w, i) => ({ word: w, d: shards[shardOf(w)][w], colour: COLOURS[i] }))
     const legend = got.length > 1 ? got.map((g) => ({ label: g.word, color: g.colour })) : null
@@ -118,14 +122,15 @@ function risingFalling(r) {
   }
 }
 
-function themes(t) {
+function themes(t, known) {
   const slot = $('[data-slot="themes"]')
   const x = t.years.map((y) => utc(`${y}-01-01`))
   for (const th of t.themes) {
     const values = th.yearly.map((n, i) => (t.year_totals[i] ? (n / t.year_totals[i]) * 1e4 : null))
     const title = th.label
     const f = figure(slot, { id: `theme-${th.id}`, title, sub: `Names containing ${th.words.join(', ')}; per 10,000 new names, each year.` })
-    f.note(h('a', { href: `?word=${encodeURIComponent(th.words.slice(0, 3).join(','))}` }, 'Look up by word'))
+    const look = th.words.filter((w) => known.has(w)).slice(0, 3)
+    if (look.length) f.note(h('a', { href: `?word=${encodeURIComponent(look.join(','))}` }, 'Look up by word'))
     f.draw((body, width) => lineChart(body, width, {
       title, x, height: 150, series: [{ label: 'Per 10,000 names', values, color: 'var(--series-1)' }], endValue: true,
       valueFormat: rate, xTickFormat: (d) => String(d.getUTCFullYear()), xTicks: 3, yTicks: 2,
@@ -147,6 +152,6 @@ async function main() {
   search(idx, show)
   await show(parse(param('word') || 'AI'))
   risingFalling(rising)
-  themes(th)
+  themes(th, new Set(idx.words))
 }
-main().catch((e) => failed($('[data-slot="word"]'), e))
+main().then(scrollToHash).catch((e) => failed($('[data-slot="word"]'), e))

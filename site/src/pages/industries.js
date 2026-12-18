@@ -1,7 +1,7 @@
 // Industries: change from a year earlier and the mix, for either register, with one industry over time.
 import { divergingBars, lineChart, rankBars } from '../lib/charts.js'
 import { figure } from '../lib/figure.js'
-import { $, api, change, date, failed, fill, h, initPage, int, month, one, param, pct, setParams, signed, utc } from '../lib/page.js'
+import { $, api, change, date, failed, fill, h, initPage, int, month, one, param, pct, scrollToHash, setParams, signed, utc } from '../lib/page.js'
 
 const MIN = 50
 const state = {
@@ -143,29 +143,31 @@ function detail(ind) {
     }
 
     const m = r.monthly, mx = m.months.map(utc)
-    const mv = m.categories[c.id].map((n, i) => (m.total[i] ? (n / m.total[i]) * 1e4 : null))
+    const mc = m.categories[c.id] ?? m.months.map(() => 0) // categories with no names in the window are left out
+    const mv = mc.map((n, i) => (m.total[i] ? (n / m.total[i]) * 1e4 : null))
     const mtitle = `${c.name}: per 10,000 new ${noun}, each month`
     monthly.title(mtitle).sub(`The last ${m.months.length} complete months.`)
     monthly.draw((body, width) => lineChart(body, width, {
       title: mtitle, x: mx, height: 230, series: [{ label: `Per 10,000 ${unit()}`, values: mv, color: 'var(--series-1)' }],
       endValue: true, valueFormat: rate, xFormat: (d) => month(iso(d)),
-      extra: (i) => [{ value: int(m.categories[c.id][i]), label: unit() }],
+      extra: (i) => [{ value: int(mc[i]), label: unit() }],
       announce: (t) => { monthly.status.textContent = t },
     }))
     monthly.data({
       columns: [{ key: 'month', label: 'Month' }, { key: 'names', label: `New ${unit()}`, num: true, format: int },
         { key: 'all', label: `All new ${noun}`, num: true, format: int }, { key: 'per10k', label: 'Per 10,000', num: true, format: one }],
-      rows: m.months.map((mm, i) => ({ month: mm, names: m.categories[c.id][i], all: m.total[i], per10k: mv[i] })),
+      rows: m.months.map((mm, i) => ({ month: mm, names: mc[i], all: m.total[i], per10k: mv[i] })),
     })
 
     const wtitle = `The words that placed ${noun} in ${c.name}`
     const rows = c.top_keywords.map(([k, n]) => ({ label: k, value: n, display: int(n) }))
-    words.title(wtitle).sub('The most common deciding words, last 52 weeks.').note('The full keyword list is in ',
+    words.title(wtitle).sub('The most common deciding words, last 52 weeks. A word is shown once at least 20 names used it.')
+      .note('The full keyword list is in ',
       h('a', { href: 'https://github.com/zr101/au-business-pulse/blob/main/rules/industry_rules.yaml' }, 'the open rules file'),
       '. Suggest a fix by pull request.')
     words.draw((body, width) => {
       if (rows.length) return rankBars(body, width, { title: wtitle, rows })
-      fill(body, h('p', { class: 'empty' }, `No ${unit()} in this industry in the last 52 weeks.`))
+      fill(body, h('p', { class: 'empty' }, `No deciding word was used by 20 or more ${unit()} in this industry in the last 52 weeks.`))
       return null
     })
     words.data({ columns: [{ key: 'label', label: 'Word' }, { key: 'value', label: 'Names', num: true, format: int }], rows })
@@ -189,6 +191,5 @@ async function main() {
   }
   controls(render)
   render()
-  if (location.hash === '#detail') $('#detail').scrollIntoView()
 }
-main().catch((e) => failed($('[data-slot="change"]'), e))
+main().then(scrollToHash).catch((e) => failed($('[data-slot="change"]'), e))

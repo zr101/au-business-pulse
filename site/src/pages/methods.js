@@ -1,7 +1,7 @@
 // Data and methods: sources and their dates, accuracy, the ASIC reconciliation, downloads, citation.
 import { divergingBars } from '../lib/charts.js'
 import { figure } from '../lib/figure.js'
-import { $, api, copyText, date, failed, fill, h, initPage, int, pct, REPO, signed, SITE } from '../lib/page.js'
+import { $, api, copyText, date, failed, fill, h, initPage, int, pct, REPO, scrollToHash, signed, SITE } from '../lib/page.js'
 
 const DOWNLOADS = [
   ['api/v1/meta.json', 'Dates, sources, versions and the attribution text'],
@@ -29,7 +29,7 @@ function sources(meta) {
   const rows = [
     [s.bn.label, s.bn.url, `Records to ${date(s.bn.data_through)}`, int(s.bn.rows), 'Weekly, Thursdays'],
     [s.co.label, s.co.url, `Records to ${date(s.co.data_through)}`, int(s.co.rows), 'Weekly, Wednesdays'],
-    [s.abr.label, s.abr.url, `Extract of ${date(s.abr.extract_date)}`, int(s.abr.records), 'Weekly, Tuesdays'],
+    [s.abr.label, s.abr.url, `Extract of ${date(s.abr.extract_date)}`, int(s.abr.records), 'Weekly, Wednesdays'],
   ]
   fill($('[data-slot="sources"]'), h('div', { class: 'table-wrap' }, h('table', { class: 'data-table' },
     h('caption', null, `As used in the update of ${date(meta.built_at.slice(0, 10))}. All three are published on data.gov.au under CC BY 3.0 AU.`),
@@ -68,7 +68,10 @@ function reconciliation(health) {
     + `${close} of ${rows.length} periods agree within 1%. Small differences are expected, because ASIC counts at the time and the register keeps changing; `
     + 'any period further out is shown here rather than hidden.'))
   const title = 'Our counts against ASIC\'s published figures'
-  const f = figure($('[data-slot="reconciliation"]'), { id: 'reconciliation', title, sub: 'Difference from ASIC\'s figure, per cent.' })
+  const f = figure($('[data-slot="reconciliation"]'), {
+    id: 'reconciliation-gaps', title, sub: 'Difference from ASIC\'s figure, per cent.',
+    source: 'ASIC published statistics (© ASIC) and our counts from ASIC data (CC BY 3.0 AU), via AU Business Pulse',
+  })
   f.draw((body, width) => divergingBars(body, width, { title, rows }))
   f.data({
     columns: [{ key: 'measure', label: 'Measure' }, { key: 'period', label: 'Period' }, { key: 'asic', label: 'ASIC', num: true, format: int },
@@ -114,4 +117,4 @@ async function main() {
   accuracy(cls)
   reconciliation(health)
 }
-main().catch((e) => failed($('[data-slot="sources"]'), e))
+main().then(scrollToHash).catch((e) => failed($('[data-slot="sources"]'), e))

@@ -2,7 +2,8 @@
 import { divergingBars, dumbbells, lineChart, sparkline } from '../lib/charts.js'
 import { figure } from '../lib/figure.js'
 import {
-  $, addDays, api, change, copyText, date, failed, fill, h, initPage, int, MINUS, month, one, signed, SITE, utc, weekRange,
+  $, addDays, api, change, copyText, date, failed, fill, h, initPage, int, MINUS, month, one, pct, scrollToHash, signed, SITE, utc,
+  weekRange,
 } from '../lib/page.js'
 
 const LABEL = {
@@ -24,7 +25,10 @@ function headline(week) {
   fill($('[data-kicker]'), `Week of ${weekRange(w.start, w.end)}`)
   fill($('[data-headline]'),
     `${int(t.bn_registrations.week)} new business names and ${int(t.co_registrations.week)} new companies in the week to ${date(w.end)}`)
-  const way = (c) => (c == null ? 'about the same as' : `${signed(c).slice(1)} ${c >= 0 ? 'higher than' : 'lower than'}`)
+  const way = (c) => {
+    const s = c == null ? null : pct(Math.abs(c), 1)
+    return s == null || s === pct(0, 1) ? 'about the same as' : `${s} ${c > 0 ? 'higher than' : 'lower than'}`
+  }
   fill($('[data-lede]'), `Over the four weeks from ${date(from)} to ${date(to)}, business-name registrations were `,
     h('strong', null, way(t.bn_registrations.change)), ' the same weeks a year earlier, and company registrations were ',
     h('strong', null, way(t.co_registrations.change)), ' them.')
@@ -210,4 +214,4 @@ async function main() {
   words(rising)
   cite(week)
 }
-main().catch((e) => failed($('[data-tiles]'), e))
+main().then(scrollToHash).catch((e) => failed($('[data-tiles]'), e))
