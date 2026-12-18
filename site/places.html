@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <title>Places: where new businesses are registered · AU Business Pulse</title>
+  <meta name="description" content="New Australian business names and companies by state and territory per 10,000 residents, and the busiest postcodes.">
+  <!--head-->
+</head>
+<body>
+  <!--header-->
+  <main id="main">
+    <section class="page-head">
+      <p class="kicker">Places</p>
+      <h1>Where new businesses are registered</h1>
+      <p class="lede" data-lede>By the state and postcode of the holder's ABN, over the last 52 weeks.</p>
+    </section>
+
+    <div class="controls" role="group" aria-label="What to show">
+      <div class="control"><span class="control-label" id="c-register">Register</span>
+        <div class="seg" role="group" aria-labelledby="c-register" data-control="register">
+          <button type="button" data-value="bn">Business names</button><button type="button" data-value="co">Companies</button></div></div>
+    </div>
+
+    <section class="section" id="states">
+      <div class="section-head"><span class="section-num">01</span><h2>States and territories</h2></div>
+      <div data-slot="states"></div>
+    </section>
+
+    <section class="section" id="postcodes">
+      <div class="section-head"><span class="section-num">02</span><h2>Postcodes</h2></div>
+      <form class="search" data-postcode>
+        <label class="visually-hidden" for="postcode">Look up a postcode</label>
+        <input id="postcode" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="postal-code" placeholder="Look up a postcode">
+        <button class="go" type="submit">Look up</button>
+      </form>
+      <p class="callout" data-postcode-result aria-live="polite" hidden></p>
+      <div data-slot="postcodes"></div>
+    </section>
+  </main>
+  <!--footer-->
+  <script type="module" src="/src/pages/places.js"></script>
+</body>
+</html>

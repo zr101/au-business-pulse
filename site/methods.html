@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <title>Data and methods · AU Business Pulse</title>
+  <meta name="description" content="Where AU Business Pulse's numbers come from, how they are counted, how accurate the industry rules are, and how to download and cite the data.">
+  <!--head-->
+</head>
+<body>
+  <!--header-->
+  <main id="main">
+    <section class="page-head">
+      <p class="kicker">Data &amp; methods</p>
+      <h1>Where the numbers come from</h1>
+      <p class="lede">Everything here is counted from three public registers, with open code and open rules, so anyone can check it or build on it.</p>
+    </section>
+
+    <section class="section" id="sources">
+      <div class="section-head"><span class="section-num">01</span><h2>Sources</h2></div>
+      <div data-slot="sources"></div>
+      <div class="prose">
+        <p>The three registers overlap: a sole trader has an ABN and may register business names; a company has an ACN, usually an ABN, and
+          may register business names too. One new business can therefore appear in all three counts, so they are never added together.</p>
+        <p>ASIC's files keep only about a year of cancelled business names and deregistered companies. Older cancellations, back to 2012, are rebuilt from
+          archived copies of ASIC's business-name file published by journalist Nick Evershed (no licence stated), used only for counts.
+          Company deregistrations start where our own weekly archive starts, and grow from there.</p>
+      </div>
+    </section>
+
+    <section class="section" id="definitions">
+      <div class="section-head"><span class="section-num">02</span><h2>What is counted</h2></div>
+      <dl class="defs">
+        <dt>Week</dt><dd>Monday to Sunday, named by its Monday. The reporting week is the latest week that both ASIC files fully cover. The latest two weeks are provisional.</dd>
+        <dt>A year earlier</dt><dd>The same days 364 days before, so that weekdays line up. Week-on-year changes compare four-week totals.</dd>
+        <dt>New business name</dt><dd>A registration on ASIC's national register by its registration date, from 28 May 2012 when the register opened. Names carried over from the old state registers are not counted as new.</dd>
+        <dt>Cancelled business name</dt><dd>By cancellation date. Most names lapse because they were not renewed; few cancellations are business closures.</dd>
+        <dt>New company</dt><dd>A company by its registration date, under its current name, including super-fund trustee companies (ASIC subclass PSTC).</dd>
+        <dt>Deregistered company</dt><dd>By deregistration date, from <span data-dereg-from>the start of our archive</span>.</dd>
+        <dt>New ABN</dt><dd>An ABN active in one weekly extract that was not active in the previous one, split into new and reactivated. Counted from the first comparison of two extracts.</dd>
+        <dt>Holder</dt><dd>The ABN that holds a business name. Its type, state, postcode and GST status are taken from the ABN extract when the name is first matched.</dd>
+        <dt>Per 10,000 names</dt><dd>Names containing a word (or placed in an industry), per 10,000 new business names in the same period, so that busier years don't look like trends.</dd>
+      </dl>
+    </section>
+
+    <section class="section" id="accuracy">
+      <div class="section-head"><span class="section-num">03</span><h2>Industries, and how accurate they are</h2></div>
+      <div class="prose">
+        <p>Neither ASIC nor the ABR publishes an industry for a business, so we read one from the name, using an open list of keywords
+          (<a href="https://github.com/zr101/au-business-pulse/blob/main/rules/industry_rules.yaml">industry_rules.yaml</a>).
+          Each industry belongs to one of the 19 ANZSIC divisions; we use the ABS division names, but our counts are not ABS statistics.
+          A name that says nothing about what the business does stays unclassified rather than guessed.</p>
+        <p>Specific words ("PLUMBING", "PADEL") decide an industry. Generic words ("SOLUTIONS", "STORE") are listed too, but no longer count: on a held-out test they
+          put names in the right industry only about half the time. Names that describe a legal arrangement (trustee, nominee and holding names, super-fund trustee
+          companies) are counted separately.</p>
+      </div>
+      <div data-slot="accuracy"></div>
+      <div class="prose">
+        <p class="note">The labels were made by three AI labellers (Claude) working independently, without seeing the rules or their answers; the label is the majority vote.
+          They are a consistent second opinion, not expert judgement. Rules were tuned on a separate development sample; the figures above come from a held-out sample,
+          and the rule change above was decided after seeing it, so they may be slightly optimistic. Every change to the rules is checked against the same held-out sample
+          before it can go live (<a href="https://github.com/zr101/au-business-pulse/tree/main/rules/gold">labelled names and details</a>).</p>
+      </div>
+    </section>
+
+    <section class="section" id="reconciliation">
+      <div class="section-head"><span class="section-num">04</span><h2>Checked against ASIC's own figures</h2></div>
+      <div class="prose" data-slot="reconciliation-intro"></div>
+      <div data-slot="reconciliation"></div>
+    </section>
+
+    <section class="section" id="downloads">
+      <div class="section-head"><span class="section-num">05</span><h2>Downloads and API</h2></div>
+      <div class="prose">
+        <p>Every number on the site is in these files, rebuilt each week. JSON files carry a <code>meta</code> block with a
+          <code>schema_version</code>; a breaking change would move to a new path (<code>api/v2</code>). CSV files end with a <code>source</code> column.
+          Free to reuse under CC BY 4.0 with the attribution below.</p>
+      </div>
+      <div class="table-wrap" data-slot="downloads"></div>
+    </section>
+
+    <section class="section" id="privacy">
+      <div class="section-head"><span class="section-num">06</span><h2>Privacy</h2></div>
+      <div class="prose">
+        <p>The site publishes counts, never contact details. The pipeline never reads the legal names of individuals from the ABN extract, and no sole trader's ABN
+          appears in any published file. Before anything is published, an automated check stops the run if any text in the output matches a registered name, or
+          any number could be an ABN.</p>
+        <p>Words are shown only when they appear in many names from many different holders, so a single business can't be singled out.</p>
+      </div>
+    </section>
+
+    <section class="section" id="licence">
+      <div class="section-head"><span class="section-num">07</span><h2>Licences and attribution</h2></div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th scope="col">What</th><th scope="col">Licence</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Code</th><td>MIT</td></tr>
+            <tr><th scope="row">Our data files and keyword rules</th><td>CC BY 4.0</td></tr>
+            <tr><th scope="row">ASIC and ABR data within them</th><td>CC BY 3.0 AU (ASIC; Australian Business Register)</td></tr>
+            <tr><th scope="row">Population figures</th><td>CC BY 4.0 (Australian Bureau of Statistics)</td></tr>
+            <tr><th scope="row">ASIC's published statistics, used for checking (<a href="data/reference/asic_published.csv">file</a>)</th><td>© ASIC, reproduced for comparison</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">The full attribution is at the foot of every page.</p>
+    </section>
+
+    <section class="section" id="cite">
+      <div class="section-head"><span class="section-num">08</span><h2>How to cite</h2></div>
+      <div class="cols" data-slot="cite"></div>
+    </section>
+  </main>
+  <!--footer-->
+  <script type="module" src="/src/pages/methods.js"></script>
+</body>
+</html>

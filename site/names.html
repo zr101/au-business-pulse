@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <title>Name trends: words in new business names since 2012 · AU Business Pulse</title>
+  <meta name="description" content="How often any word appears in new Australian business names, per 10,000 registrations, every year since 2012 and every month for three years.">
+  <!--head-->
+</head>
+<body>
+  <!--header-->
+  <main id="main">
+    <section class="page-head">
+      <p class="kicker">Name trends</p>
+      <h1>The words in new business names</h1>
+      <p class="lede">How often a word appears in the business names registered each year since 2012, per 10,000 new names.
+        Compare up to three words, separated by commas.</p>
+    </section>
+
+    <form class="search" role="search" data-search>
+      <label class="visually-hidden" for="word">Words to look up</label>
+      <input id="word" name="word" list="wordlist" autocomplete="off" spellcheck="false" placeholder="Try padel, matcha or AI">
+      <datalist id="wordlist"></datalist>
+      <button class="go" type="submit">Show</button>
+    </form>
+    <ul class="chips" data-chips aria-label="Suggestions"></ul>
+    <p class="viz-status" data-search-status aria-live="polite"></p>
+    <div data-slot="word"></div>
+
+    <section class="section" id="rising">
+      <div class="section-head"><span class="section-num">01</span><h2>Rising and falling, last 13 weeks</h2></div>
+      <div data-slot="rising"></div>
+    </section>
+
+    <section class="section" id="themes">
+      <div class="section-head"><span class="section-num">02</span><h2>Themes we follow</h2></div>
+      <p class="note">Each small chart has its own scale, so compare shapes, not heights; the latest value is printed at the end of each line.</p>
+      <div class="multiples" data-slot="themes"></div>
+    </section>
+  </main>
+  <!--footer-->
+  <script type="module" src="/src/pages/names.js"></script>
+</body>
+</html>

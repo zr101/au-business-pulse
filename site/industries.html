@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <title>Industries: what kinds of businesses are being registered · AU Business Pulse</title>
+  <meta name="description" content="Which industries new Australian business names and companies point to, and how each is changing from a year earlier. Open keyword rules, published accuracy.">
+  <!--head-->
+</head>
+<body>
+  <!--header-->
+  <main id="main">
+    <section class="page-head">
+      <p class="kicker">Industries</p>
+      <h1>What kinds of businesses are being registered</h1>
+      <p class="lede" data-lede>Read from the words in each new name by open keyword rules. A name that doesn't say what the business does stays unclassified.</p>
+    </section>
+
+    <div class="controls" role="group" aria-label="What to show">
+      <div class="control"><span class="control-label" id="c-register">Register</span>
+        <div class="seg" role="group" aria-labelledby="c-register" data-control="register">
+          <button type="button" data-value="bn">Business names</button><button type="button" data-value="co">Companies</button></div></div>
+      <div class="control"><span class="control-label" id="c-level">Group by</span>
+        <div class="seg" role="group" aria-labelledby="c-level" data-control="level">
+          <button type="button" data-value="categories">Industry</button><button type="button" data-value="divisions">ABS division</button></div></div>
+      <div class="control"><span class="control-label" id="c-window">Period</span>
+        <div class="seg" role="group" aria-labelledby="c-window" data-control="window">
+          <button type="button" data-value="w13">13 weeks</button><button type="button" data-value="w52">52 weeks</button></div></div>
+    </div>
+
+    <section class="section" id="change">
+      <div class="section-head"><span class="section-num">01</span><h2>Change from a year earlier</h2></div>
+      <div data-slot="change"></div>
+    </section>
+
+    <section class="section" id="mix">
+      <div class="section-head"><span class="section-num">02</span><h2>The mix</h2></div>
+      <div data-slot="mix"></div>
+      <div class="prose" data-slot="coverage"></div>
+    </section>
+
+    <section class="section" id="detail">
+      <div class="section-head"><span class="section-num">03</span><h2>One industry over time</h2></div>
+      <div class="controls" data-slot="pick"></div>
+      <div data-slot="detail"></div>
+    </section>
+  </main>
+  <!--footer-->
+  <script type="module" src="/src/pages/industries.js"></script>
+</body>
+</html>

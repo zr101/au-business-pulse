@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <title>AU Business Pulse: what Australia is registering, week by week</title>
+  <meta name="description" content="Free, open weekly counts of new Australian business names and companies, by industry, place and structure, from the public ASIC and ABR registers.">
+  <!--head-->
+</head>
+<body>
+  <!--header-->
+  <main id="main">
+    <section class="page-head">
+      <p class="kicker" data-kicker>This week</p>
+      <h1 data-headline>New Australian businesses, week by week</h1>
+      <p class="lede" data-lede></p>
+    </section>
+
+    <section aria-labelledby="tiles-title">
+      <h2 class="visually-hidden" id="tiles-title">This week's numbers</h2>
+      <div class="tiles" data-tiles></div>
+      <p class="registers-note">Three overlapping registers: one business can appear in all three, so don't add them up.
+        The latest two weeks are provisional.</p>
+      <p class="callout" data-holiday hidden></p>
+    </section>
+
+    <section class="section" id="business-names">
+      <div class="section-head"><span class="section-num">01</span><h2>Business names</h2></div>
+      <div class="cols" data-slot="bn"></div>
+    </section>
+
+    <section class="section" id="companies">
+      <div class="section-head"><span class="section-num">02</span><h2>Companies</h2></div>
+      <div class="cols" data-slot="co"></div>
+    </section>
+
+    <section class="section" id="industries">
+      <div class="section-head"><span class="section-num">03</span><h2>Industries on the move</h2>
+        <a class="more" href="industries.html">Every industry →</a></div>
+      <div data-slot="movers"></div>
+    </section>
+
+    <section class="section" id="words">
+      <div class="section-head"><span class="section-num">04</span><h2>Words on the rise</h2>
+        <a class="more" href="names.html">Look up any word →</a></div>
+      <div class="cols" data-slot="words"></div>
+    </section>
+
+    <section class="section" id="cite-week">
+      <div class="section-head"><span class="section-num">05</span><h2>Cite, follow, download</h2></div>
+      <div class="cols" data-slot="cite"></div>
+    </section>
+  </main>
+  <!--footer-->
+  <script type="module" src="/src/pages/home.js"></script>
+</body>
+</html>
