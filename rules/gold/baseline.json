@@ -1,0 +1,35 @@
+{
+  "rules_version": "457061ccd8c8",
+  "set": "company_test.csv",
+  "note": "Held-out baseline. CI fails if category precision drops below 0.85 or more than 0.01 below this.",
+  "category": {
+    "precision": 0.9085,
+    "precision_ci": [
+      0.8546,
+      0.9438
+    ],
+    "predicted": 164,
+    "coverage": 0.5519,
+    "coverage_ci": [
+      0.4922,
+      0.61
+    ],
+    "labelled": 270
+  },
+  "division": {
+    "precision": 0.9268,
+    "precision_ci": [
+      0.8765,
+      0.9577
+    ],
+    "predicted": 164,
+    "coverage": 0.563,
+    "coverage_ci": [
+      0.5033,
+      0.6208
+    ],
+    "labelled": 270
+  },
+  "n": 399,
+  "classified_share": 0.411
+}
