@@ -46,8 +46,12 @@ jobs:
       contents: write # commit data/ and upload the encrypted state asset
     outputs:
       site: ${{ steps.site.outcome == 'success' }}
+      upstream_problem: ${{ steps.check.outputs.upstream_problem }}
     steps:
+      # The branch tip, not the event's commit: a queued run must see the data the run before it committed.
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
@@ -85,11 +89,17 @@ jobs:
           PULSE_WORK: ${{ runner.temp }}/pulse
         run: uv run --no-sync python -m pulse backfill
 
-      - name: Publish
-        id: publish
+      # The classifier's accuracy on the held-out labels; a rules change that fails it is never published.
+      - name: Accuracy gate
+        id: gate
         if: >-
           steps.check.outputs.publish == 'true' || inputs.publish ||
           steps.capture.outcome == 'success' || steps.backfill.outcome == 'success'
+        run: uv run --no-sync pytest -q tests/test_gold.py
+
+      - name: Publish
+        id: publish
+        if: steps.gate.outcome == 'success'
         env:
           STATE_KEY: ${{ secrets.STATE_KEY }}
           GH_TOKEN: ${{ github.token }}
@@ -114,6 +124,7 @@ jobs:
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit -m "data: update $(date -u +%F)"
+          git checkout -- data  # drop what a failed publish left half-written; a no-op after a good one
           git pull --rebase
           git push
 
@@ -146,6 +157,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: uv run --no-sync python -m pulse prune
+
+  # A stale or unreachable source fails the run (so GitHub emails the owner) without blocking the deploy.
+  upstream:
+    needs: build
+    if: always() && needs.build.outputs.upstream_problem != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Report the upstream problem
+        env:
+          PROBLEM: ${{ needs.build.outputs.upstream_problem }}
+        run: |
+          echo "Upstream problem: $PROBLEM"
+          exit 1
 
   # Separate from the build, so a failed deployment can be re-run on its own.
   deploy:
