@@ -1,4 +1,4 @@
-"""python -m pulse check | capture | prune"""
+"""python -m pulse check | capture | backfill | prune"""
 from __future__ import annotations
 
 import argparse
@@ -7,7 +7,7 @@ import subprocess
 import sys
 import traceback
 
-from . import capture, sources, state
+from . import backfill, capture, sources, state
 from .util import PulseError, default_ctx, log, read_json
 
 
@@ -31,6 +31,8 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("capture", help="fold changed upstream files into the encrypted state")
     c.add_argument("--bootstrap", action="store_true", help="first run only: start from empty state")
     c.add_argument("--force", action="store_true", help="re-capture the ASIC files even if unchanged")
+    c = sub.add_parser("backfill", help="add 2010-2025 business-name cancellations to the state (once)")
+    c.add_argument("--force", action="store_true", help="rebuild even if already built")
     sub.add_parser("prune", help="delete old state assets")
     args = p.parse_args(argv)
     try:
@@ -41,6 +43,8 @@ def main(argv: list[str] | None = None) -> int:
                 capture.run(default_ctx(), bootstrap=args.bootstrap, force=args.force)
             except sources.UpstreamMoved as e:
                 log(f"capture: {e}; the next scheduled run will pick it up")
+        elif args.cmd == "backfill":
+            backfill.run(default_ctx(), force=args.force)
         elif args.cmd == "prune":
             state.prune(default_ctx())
         return 0

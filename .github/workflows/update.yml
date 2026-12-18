@@ -15,6 +15,10 @@ on:
         description: "Re-capture the ASIC files even if upstream is unchanged"
         type: boolean
         default: false
+      backfill:
+        description: "One-off: add 2010-2025 business-name cancellations to the state"
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -58,10 +62,19 @@ jobs:
           if [ "$FORCE" = "true" ]; then args+=(--force); fi
           uv run --no-sync python -m pulse capture "${args[@]}"
 
+      - name: Backfill
+        id: backfill
+        if: inputs.backfill
+        env:
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          PULSE_WORK: ${{ runner.temp }}/pulse
+        run: uv run --no-sync python -m pulse backfill
+
       - name: Commit state pointer
-        if: steps.capture.outcome == 'success'
+        if: steps.capture.outcome == 'success' || steps.backfill.outcome == 'success'
         run: |
-          for f in data/state.json data/sources.json; do
+          for f in data/state.json data/sources.json data/backfill.json; do
             if [ -f "$f" ]; then git add "$f"; fi
           done
           if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
@@ -72,7 +85,7 @@ jobs:
           git push
 
       - name: Prune old state assets
-        if: steps.capture.outcome == 'success'
+        if: steps.capture.outcome == 'success' || steps.backfill.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         run: uv run --no-sync python -m pulse prune

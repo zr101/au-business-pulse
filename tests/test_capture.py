@@ -1,44 +1,11 @@
 """Three synthetic weeks through capture, with encrypted state kept in a local stand-in remote."""
-import duckdb
 import pytest
 
 from pulse import capture, state
-from pulse.util import Ctx, PulseError, read_json
-from synth import abr_record, bn_row, co_row, fake_abn, write_abr, write_bn, write_catalog, write_co
+from pulse.util import PulseError, read_json
+from synth import abr_record, bn_row, co_row, fake_abn, publish, tables
 
 A = [fake_abn(i) for i in range(10)]
-
-
-@pytest.fixture
-def ctx(tmp_path, monkeypatch):
-    monkeypatch.setenv("STATE_KEY", "test-only-key")
-    monkeypatch.setenv("PULSE_UPSTREAM", str(tmp_path / "up"))
-    monkeypatch.setattr(capture, "ROW_FLOORS", {"bn": 1, "co": 1, "abr": 1})
-    monkeypatch.setattr(capture, "MAX_ROW_SWING", 1.0)
-    monkeypatch.setattr(capture, "MIN_MATCH_SHARE", 0.0)
-    monkeypatch.setattr(capture, "MAX_VANISHED_SHARE", 1.0)
-    (tmp_path / "up").mkdir()
-    (tmp_path / "work").mkdir()
-    return Ctx(work=tmp_path / "work", data=tmp_path / "data", remote=tmp_path / "remote")
-
-
-def publish(ctx, week, abr_recs, bn_rows, co_rows, day):
-    d = ctx.work.parent / "up" / f"w{week}"
-    d.mkdir()
-    a1, a2 = write_abr(d, abr_recs, day)
-    files = {"abr": {"part1": a1, "part2": a2},
-             "bn": {"zip": write_bn(d / "bn.zip", bn_rows)},
-             "co": {"zip": write_co(d / "co.zip", co_rows)}}
-    stamp = f"{day[:4]}-{day[4:6]}-{day[6:]}T23:00:00"
-    write_catalog(ctx.work.parent / "up", files, {"abr": stamp, "bn": stamp, "co": stamp})
-
-
-def tables(ctx):
-    """Decrypt the current state and open its tables."""
-    sdir = state.pull(ctx, bootstrap=False)
-    con = duckdb.connect()
-    state.load(con, sdir)
-    return con
 
 
 WEEK1_ABR = [abr_record(A[0], status_from="20990101", state="VIC", postcode="3000"),

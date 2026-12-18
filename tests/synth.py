@@ -97,3 +97,26 @@ def write_catalog(upstream: Path, files: dict[str, dict[str, Path]], modified: d
     cat = {key: {part: {"url": f"file://{p}", "last_modified": modified[key], "size": p.stat().st_size}
                  for part, p in parts.items()} for key, parts in files.items()}
     (upstream / "catalog.json").write_text(json.dumps(cat))
+
+
+def publish(ctx, week, abr_recs, bn_rows, co_rows, day: str) -> None:
+    """Put one week's synthetic files in the stand-in upstream (tests' `ctx` fixture)."""
+    d = ctx.work.parent / "up" / f"w{week}"
+    d.mkdir()
+    a1, a2 = write_abr(d, abr_recs, day)
+    files = {"abr": {"part1": a1, "part2": a2},
+             "bn": {"zip": write_bn(d / "bn.zip", bn_rows)},
+             "co": {"zip": write_co(d / "co.zip", co_rows)}}
+    stamp = f"{day[:4]}-{day[4:6]}-{day[6:]}T23:00:00"
+    write_catalog(ctx.work.parent / "up", files, {"abr": stamp, "bn": stamp, "co": stamp})
+
+
+def tables(ctx):
+    """Decrypt the current state and open its tables."""
+    import duckdb
+
+    from pulse import state
+    sdir = state.pull(ctx, bootstrap=False)
+    con = duckdb.connect()
+    state.load(con, sdir)
+    return con

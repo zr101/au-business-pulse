@@ -26,15 +26,18 @@ def connect(path: Path) -> duckdb.DuckDBPyConnection:
     return con
 
 
-def read_tsv(con: duckdb.DuckDBPyConnection, table: str, path: Path, columns: list[str], header: bool) -> None:
-    """Load a tab-separated file with no quoting, every column as text.
+def read_tsv(con: duckdb.DuckDBPyConnection, table: str, path: Path, columns: list[str], header: bool,
+             csv: bool = False) -> None:
+    """Load a tab-separated file with no quoting (or, with csv=True, a standard quoted CSV),
+    every column as text.
 
     DuckDB's own error messages quote the offending line; we re-raise with the line number only,
     because Actions logs on a public repo are public."""
     spec = "{" + ", ".join(f"{sql_str(c)}: 'VARCHAR'" for c in columns) + "}"
+    dialect = "delim=',', quote='\"', escape='\"'" if csv else "delim='\t', quote='', escape=''"
     try:
         con.execute(f"""CREATE OR REPLACE TABLE {table} AS SELECT * FROM read_csv({sql_str(path)},
-            delim='\t', header={str(header).lower()}, quote='', escape='', auto_detect=false,
+            {dialect}, header={str(header).lower()}, auto_detect=false,
             strict_mode=true, columns={spec})""")
     except duckdb.Error as e:
         m = re.search(r"on Line: (\d+)", str(e))

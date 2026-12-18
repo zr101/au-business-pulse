@@ -58,9 +58,23 @@ def load_bn(con: duckdb.DuckDBPyConnection, zip_path: Path, work: Path) -> dict:
     check_header(csv, BN_COLUMNS)
     db.read_tsv(con, "bn_raw", csv, BN_COLUMNS, header=True)
     csv.unlink()
+    stats = normalise_bn(con, "bn_raw", "bn_file", "business names")
+    stats["max_reg"] = str(con.execute("SELECT max(reg_dt) FROM bn_file").fetchone()[0])
+    return stats
+
+
+# ABNs written by pandas as floats ("12345678901.0") are repaired before the 11-digit check.
+ABN = r"regexp_replace(BN_ABN, '\.0$', '')"
+
+
+def normalise_bn(con: duckdb.DuckDBPyConnection, raw: str, out: str, label: str) -> dict:
+    """Turn a raw business-names table (ASIC's column names, all text) into the registration shape.
+
+    The registration key is (name_key, reg_dt, state_num, dup_no): ASIC publishes no id, and the
+    same name can be registered twice on one day (0.02% of rows), which dup_no tells apart."""
     d = {c: DATE.format(c=c) for c in ("BN_REG_DT", "BN_CANCEL_DT")}
     con.execute(rf"""
-        CREATE OR REPLACE TABLE bn_file AS
+        CREATE OR REPLACE TABLE {out} AS
         WITH p AS (
           SELECT regexp_replace(trim(BN_NAME), '\s+', ' ', 'g')            AS bn_name,
                  upper(regexp_replace(trim(BN_NAME), '\s+', ' ', 'g'))     AS name_key,
@@ -68,9 +82,9 @@ def load_bn(con: duckdb.DuckDBPyConnection, zip_path: Path, work: Path) -> dict:
                  coalesce(nullif(trim(BN_STATE_NUM), ''), '')             AS state_num,
                  BN_STATUS                                                 AS status,
                  {d['BN_CANCEL_DT']}                                      AS cancel_dt,
-                 CASE WHEN regexp_full_match(BN_ABN, '\d{{11}}') THEN BN_ABN::BIGINT END AS abn,
+                 CASE WHEN regexp_full_match({ABN}, '\d{{11}}') THEN {ABN}::BIGINT END AS abn,
                  nullif(trim(BN_STATE_OF_REG), '')                        AS state_of_reg
-          FROM bn_raw)
+          FROM {raw})
         SELECT *, row_number() OVER (PARTITION BY name_key, reg_dt, state_num
                                      ORDER BY abn NULLS LAST, status DESC, cancel_dt NULLS FIRST, bn_name) AS dup_no
         FROM p""")
@@ -79,15 +93,14 @@ def load_bn(con: duckdb.DuckDBPyConnection, zip_path: Path, work: Path) -> dict:
         con.execute(rf"""SELECT count(*),
             count(*) FILTER (WHERE {BAD_DATE.format(c='BN_REG_DT')}),
             count(*) FILTER (WHERE {BAD_DATE.format(c='BN_CANCEL_DT')}),
-            count(*) FILTER (WHERE BN_ABN IS NOT NULL AND NOT regexp_full_match(BN_ABN, '\d{{11}}')),
+            count(*) FILTER (WHERE BN_ABN IS NOT NULL AND NOT regexp_full_match({ABN}, '\d{{11}}')),
             count(*) FILTER (WHERE BN_STATUS IS NULL OR BN_STATUS NOT IN ('Registered', 'Deregistered')),
             count(*) FILTER (WHERE nullif(trim(BN_NAME), '') IS NULL),
             count(*) FILTER (WHERE BN_REG_DT IS NULL OR BN_REG_DT LIKE '%/1753')
-            FROM bn_raw""").fetchone()))
-    con.execute("DROP TABLE bn_raw")
-    _tolerate("business names", stats, stats["rows"], ["bad_reg", "bad_cancel", "bad_abn", "bad_status", "no_name"])
-    stats["duplicate_keys"] = con.execute("SELECT count(*) FROM bn_file WHERE dup_no > 1").fetchone()[0]
-    stats["max_reg"] = str(con.execute("SELECT max(reg_dt) FROM bn_file").fetchone()[0])
+            FROM {raw}""").fetchone()))
+    con.execute(f"DROP TABLE {raw}")
+    _tolerate(label, stats, stats["rows"], ["bad_reg", "bad_cancel", "bad_abn", "bad_status", "no_name"])
+    stats["duplicate_keys"] = con.execute(f"SELECT count(*) FROM {out} WHERE dup_no > 1").fetchone()[0]
     return stats
 
 
