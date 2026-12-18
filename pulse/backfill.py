@@ -92,6 +92,7 @@ def run(ctx: Ctx, force: bool = False) -> dict:
         return {}
     if not (sdir / "bn_seen.parquet").exists():
         raise PulseError("backfill needs a captured business-names file first")
+    (sdir / state.ASSET_MARKER).unlink(missing_ok=True)  # about to change the state directory
     dl = ctx.work / "backfill"
     dl.mkdir(parents=True, exist_ok=True)
     con = db.connect(ctx.work / "backfill.duckdb")

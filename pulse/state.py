@@ -17,6 +17,7 @@ import duckdb
 from .util import Ctx, PulseError, log, read_json, sha256_file, sql_str, utcnow, write_json
 
 RELEASE = "state"
+ASSET_MARKER = ".asset"  # names the pushed asset a decrypted state directory matches
 CIPHER = ["-aes-256-cbc", "-pbkdf2", "-iter", "200000", "-md", "sha256"]
 
 # Tables carried from run to run. Columns may be added later; old Parquet files load BY NAME.
@@ -59,13 +60,20 @@ def _openssl(*args: str) -> None:
     subprocess.run(["openssl", "enc", *args, *CIPHER, "-pass", "env:STATE_KEY"], check=True)
 
 
-def pull(ctx: Ctx, bootstrap: bool) -> Path:
-    """Fetch, verify and decrypt the current state into ctx.work/state."""
+def pull(ctx: Ctx, bootstrap: bool, reuse: bool = False) -> Path:
+    """Fetch, verify and decrypt the current state into ctx.work/state.
+
+    With reuse=True, a state directory that still holds exactly the asset the pointer names (as
+    left by the capture step in the same job) is used as it is."""
     sdir = ctx.work / "state"
+    ptr = read_json(ctx.data / "state.json")
+    marker = sdir / ASSET_MARKER
+    if reuse and ptr and marker.exists() and marker.read_text() == ptr["asset"]:
+        log(f"state: reusing {ptr['asset']}")
+        return sdir
     if sdir.exists():
         shutil.rmtree(sdir)
     sdir.mkdir(parents=True)
-    ptr = read_json(ctx.data / "state.json")
     if ptr is None:
         if not bootstrap:
             raise PulseError("data/state.json is missing; only a bootstrap run may start from empty state")
@@ -87,6 +95,7 @@ def pull(ctx: Ctx, bootstrap: bool) -> Path:
         t.extractall(sdir, filter="data")
     enc.unlink()
     tar.unlink()
+    marker.write_text(ptr["asset"])
     log(f"state: pulled {ptr['asset']} ({ptr['bytes'] / 1e6:.0f} MB)")
     return sdir
 
@@ -96,7 +105,8 @@ def push(ctx: Ctx, sdir: Path) -> dict:
     tar, out, check = ctx.work / "state-out.tar", ctx.work / "state-out.tar.enc", ctx.work / "state-check.tar"
     with tarfile.open(tar, "w") as t:
         for f in sorted(sdir.iterdir()):
-            t.add(f, arcname=f.name)
+            if not f.name.startswith("."):
+                t.add(f, arcname=f.name)
     _openssl("-e", "-salt", "-in", str(tar), "-out", str(out))
     _openssl("-d", "-in", str(out), "-out", str(check))
     if sha256_file(check) != sha256_file(tar):
@@ -114,6 +124,7 @@ def push(ctx: Ctx, sdir: Path) -> dict:
     else:
         _gh("release", "upload", RELEASE, str(enc))  # fails rather than overwrite an existing asset
     write_json(ctx.data / "state.json", ptr)
+    (sdir / ASSET_MARKER).write_text(name)
     for p in (tar, enc, check):
         p.unlink()
     log(f"state: pushed {name} ({ptr['bytes'] / 1e6:.0f} MB)")
@@ -150,6 +161,7 @@ def load(con: duckdb.DuckDBPyConnection, sdir: Path) -> dict:
 
 def save(con: duckdb.DuckDBPyConnection, sdir: Path, meta: dict) -> dict:
     """Write every state table back as sorted zstd Parquet; return row counts."""
+    (sdir / ASSET_MARKER).unlink(missing_ok=True)  # the directory no longer matches any pushed asset
     rows = {}
     for name, (order, _) in TABLES.items():
         tmp = sdir / f"{name}.parquet.tmp"
