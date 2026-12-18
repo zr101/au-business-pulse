@@ -1,0 +1,11 @@
+The data and rules in this repository's `data/` and `rules/` directories that are this
+project's own contribution (derived statistics, industry classifications, keyword rules,
+documentation) are licensed under the Creative Commons Attribution 4.0 International
+licence (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/legalcode
+
+Please attribute as: "AU Business Pulse (https://github.com/zr101/au-business-pulse),
+CC BY 4.0, based on ASIC and Australian Business Register data (CC BY 3.0 AU)".
+
+Fields that come from the upstream registers remain licensed by their publishers under
+Creative Commons Attribution 3.0 Australia; see ATTRIBUTION.md for the sources and the
+changes we make.

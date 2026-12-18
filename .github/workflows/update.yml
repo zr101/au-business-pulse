@@ -1,0 +1,78 @@
+name: update
+
+# Daily, at least three hours after every observed upstream upload (ABR Tue ~22:13 UTC,
+# companies Wed ~00:09 UTC, business names Thu ~23:43 UTC). Most days find nothing new.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      bootstrap:
+        description: "First run only: start from empty state"
+        type: boolean
+        default: false
+      force:
+        description: "Re-capture the ASIC files even if upstream is unchanged"
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write # commit data/ and upload the encrypted state asset
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install
+        run: uv sync --locked
+
+      - name: Check upstream
+        id: check
+        run: uv run --no-sync python -m pulse check
+
+      - name: Capture
+        id: capture
+        if: steps.check.outputs.capture == 'true' || inputs.bootstrap || inputs.force
+        env:
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          PULSE_WORK: ${{ runner.temp }}/pulse
+          BOOTSTRAP: ${{ inputs.bootstrap }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          df -h "$RUNNER_TEMP" | tail -1
+          args=()
+          if [ "$BOOTSTRAP" = "true" ]; then args+=(--bootstrap); fi
+          if [ "$FORCE" = "true" ]; then args+=(--force); fi
+          uv run --no-sync python -m pulse capture "${args[@]}"
+
+      - name: Commit state pointer
+        if: steps.capture.outcome == 'success'
+        run: |
+          for f in data/state.json data/sources.json; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "data: capture $(date -u +%F)"
+          git pull --rebase
+          git push
+
+      - name: Prune old state assets
+        if: steps.capture.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: uv run --no-sync python -m pulse prune

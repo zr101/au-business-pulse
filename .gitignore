@@ -1,0 +1,23 @@
+# Raw upstream data, working databases and decrypted state never enter git.
+*.zip
+*.xml
+*.csv.gz
+*.tsv
+*.duckdb
+*.duckdb.wal
+*.parquet
+*.tar
+*.enc
+work/
+.cache/
+
+# Python / Node
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+node_modules/
+site/dist/
+site/public/data/
+
+.DS_Store
