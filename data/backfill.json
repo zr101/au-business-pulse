@@ -1,0 +1,375 @@
+{
+  "built_at": "2026-12-18T12:58:00+00:00",
+  "cancellations_by_year": {
+    "2010": 213383,
+    "2011": 211247,
+    "2012": 713718,
+    "2013": 47350,
+    "2014": 69733,
+    "2015": 286551,
+    "2016": 395634,
+    "2017": 242973,
+    "2018": 360696,
+    "2019": 339111,
+    "2020": 281800,
+    "2021": 376424,
+    "2022": 326266,
+    "2023": 179839,
+    "2024": 348188,
+    "2025": 372125,
+    "2026": 302468,
+    "2028": 1
+  },
+  "overlaps": [
+    {
+      "newer": "202502",
+      "newer_found_in_older": 0.999689,
+      "newer_keys": 240902,
+      "older": "historical",
+      "older_found_in_newer": 0.996867,
+      "older_keys": 241609,
+      "window": "2024-01-31 to 2024-10-10"
+    },
+    {
+      "newer": "202503",
+      "newer_found_in_older": 1.0,
+      "newer_keys": 351180,
+      "older": "202502",
+      "older_found_in_newer": 0.999152,
+      "older_keys": 351478,
+      "window": "2024-03-03 to 2025-02-21"
+    },
+    {
+      "newer": "202504",
+      "newer_found_in_older": 1.0,
+      "newer_keys": 344486,
+      "older": "202503",
+      "older_found_in_newer": 0.998585,
+      "older_keys": 344974,
+      "window": "2024-04-03 to 2025-03-21"
+    },
+    {
+      "newer": "202505",
+      "newer_found_in_older": 1.0,
+      "newer_keys": 351372,
+      "older": "202504",
+      "older_found_in_newer": 0.998954,
+      "older_keys": 351740,
+      "window": "2024-05-02 to 2025-04-26"
+    },
+    {
+      "newer": "202506",
+      "newer_found_in_older": 1.0,
+      "newer_keys": 355496,
+      "older": "202505",
+      "older_found_in_newer": 0.99905,
+      "older_keys": 355834,
+      "window": "2024-06-03 to 2025-05-24"
+    },
+    {
+      "newer": "202507",
+      "newer_found_in_older": 1.0,
+      "newer_keys": 351091,
+      "older": "202506",
+      "older_found_in_newer": 0.999186,
+      "older_keys": 351377,
+      "window": "2024-07-04 to 2025-06-21"
+    },
+    {
+      "newer": "202508",
+      "newer_found_in_older": 1.0,
+      "newer_keys": 350499,
+      "older": "202507",
+      "older_found_in_newer": 0.998803,
+      "older_keys": 350919,
+      "window": "2024-08-01 to 2025-07-20"
+    },
+    {
+      "newer": "202509",
+      "newer_found_in_older": 1.0,
+      "newer_keys": 359327,
+      "older": "202508",
+      "older_found_in_newer": 0.998858,
+      "older_keys": 359738,
+      "window": "2024-09-02 to 2025-08-23"
+    },
+    {
+      "newer": "202510",
+      "newer_found_in_older": 1.0,
+      "newer_keys": 353044,
+      "older": "202509",
+      "older_found_in_newer": 0.998699,
+      "older_keys": 353505,
+      "window": "2024-10-03 to 2025-09-20"
+    },
+    {
+      "newer": "202511",
+      "newer_found_in_older": 1.0,
+      "newer_keys": 361468,
+      "older": "202510",
+      "older_found_in_newer": 0.999174,
+      "older_keys": 361767,
+      "window": "2024-10-31 to 2025-10-24"
+    },
+    {
+      "newer": "202512",
+      "newer_found_in_older": 1.0,
+      "newer_keys": 357707,
+      "older": "202511",
+      "older_found_in_newer": 0.999112,
+      "older_keys": 358025,
+      "window": "2024-12-04 to 2025-11-21"
+    },
+    {
+      "newer": "202601",
+      "newer_found_in_older": 1.0,
+      "newer_keys": 366913,
+      "older": "202512",
+      "older_found_in_newer": 0.999455,
+      "older_keys": 367113,
+      "window": "2025-01-05 to 2025-12-26"
+    },
+    {
+      "newer": "202602",
+      "newer_found_in_older": 1.0,
+      "newer_keys": 362450,
+      "older": "202601",
+      "older_found_in_newer": 0.999112,
+      "older_keys": 362772,
+      "window": "2025-02-05 to 2026-01-22"
+    },
+    {
+      "newer": "202603",
+      "newer_found_in_older": 1.0,
+      "newer_keys": 367975,
+      "older": "202602",
+      "older_found_in_newer": 0.999329,
+      "older_keys": 368222,
+      "window": "2025-03-03 to 2026-02-20"
+    },
+    {
+      "newer": "202604",
+      "newer_found_in_older": 0.999997,
+      "newer_keys": 358524,
+      "older": "202603",
+      "older_found_in_newer": 0.999178,
+      "older_keys": 358818,
+      "window": "2025-04-02 to 2026-03-22"
+    },
+    {
+      "newer": "202605",
+      "newer_found_in_older": 1.0,
+      "newer_keys": 361187,
+      "older": "202604",
+      "older_found_in_newer": 0.998952,
+      "older_keys": 361566,
+      "window": "2025-05-01 to 2026-04-25"
+    },
+    {
+      "newer": "202606",
+      "newer_found_in_older": 1.0,
+      "newer_keys": 349474,
+      "older": "202605",
+      "older_found_in_newer": 0.999388,
+      "older_keys": 349688,
+      "window": "2025-06-02 to 2026-05-23"
+    },
+    {
+      "newer": "202607",
+      "newer_found_in_older": 1.0,
+      "newer_keys": 350591,
+      "older": "202606",
+      "older_found_in_newer": 0.999097,
+      "older_keys": 350909,
+      "window": "2025-07-03 to 2026-06-21"
+    },
+    {
+      "newer": "202608",
+      "newer_found_in_older": 1.0,
+      "newer_keys": 353900,
+      "older": "202607",
+      "older_found_in_newer": 0.99928,
+      "older_keys": 354155,
+      "window": "2025-07-31 to 2026-07-26"
+    },
+    {
+      "newer": "202609",
+      "newer_found_in_older": 1.0,
+      "newer_keys": 351803,
+      "older": "202608",
+      "older_found_in_newer": 0.998731,
+      "older_keys": 352252,
+      "window": "2025-09-02 to 2026-08-23"
+    },
+    {
+      "newer": "202610",
+      "newer_found_in_older": 1.0,
+      "newer_keys": 344598,
+      "older": "202609",
+      "older_found_in_newer": 0.998977,
+      "older_keys": 344951,
+      "window": "2025-10-02 to 2026-09-26"
+    },
+    {
+      "newer": "202611",
+      "newer_found_in_older": 1.0,
+      "newer_keys": 333522,
+      "older": "202610",
+      "older_found_in_newer": 0.999368,
+      "older_keys": 333733,
+      "window": "2025-11-02 to 2026-10-17"
+    },
+    {
+      "newer": "current",
+      "newer_found_in_older": 0.999759,
+      "newer_keys": 318892,
+      "older": "202611",
+      "older_found_in_newer": 0.999759,
+      "older_keys": 319168,
+      "window": "2025-12-03 to 2026-11-14"
+    }
+  ],
+  "rows": 5067513,
+  "source_commit": "786b8c26f3fce4aa9f5b9e4aede4024663ea1ca7",
+  "source_repo": "https://github.com/nickjevershed/asic_business_names_register",
+  "sources": [
+    {
+      "duplicate_keys": 1888,
+      "no_reg": 436881,
+      "rows": 4328622,
+      "source": "historical"
+    },
+    {
+      "duplicate_keys": 17,
+      "no_reg": 534,
+      "rows": 372455,
+      "source": "202502"
+    },
+    {
+      "duplicate_keys": 17,
+      "no_reg": 550,
+      "rows": 380447,
+      "source": "202503"
+    },
+    {
+      "duplicate_keys": 16,
+      "no_reg": 545,
+      "rows": 384705,
+      "source": "202504"
+    },
+    {
+      "duplicate_keys": 14,
+      "no_reg": 547,
+      "rows": 385588,
+      "source": "202505"
+    },
+    {
+      "duplicate_keys": 12,
+      "no_reg": 536,
+      "rows": 385918,
+      "source": "202506"
+    },
+    {
+      "duplicate_keys": 13,
+      "no_reg": 532,
+      "rows": 388112,
+      "source": "202507"
+    },
+    {
+      "duplicate_keys": 16,
+      "no_reg": 545,
+      "rows": 399392,
+      "source": "202508"
+    },
+    {
+      "duplicate_keys": 16,
+      "no_reg": 509,
+      "rows": 392164,
+      "source": "202509"
+    },
+    {
+      "duplicate_keys": 20,
+      "no_reg": 509,
+      "rows": 398849,
+      "source": "202510"
+    },
+    {
+      "duplicate_keys": 18,
+      "no_reg": 489,
+      "rows": 393943,
+      "source": "202511"
+    },
+    {
+      "duplicate_keys": 23,
+      "no_reg": 474,
+      "rows": 391733,
+      "source": "202512"
+    },
+    {
+      "duplicate_keys": 25,
+      "no_reg": 468,
+      "rows": 399393,
+      "source": "202601"
+    },
+    {
+      "duplicate_keys": 25,
+      "no_reg": 452,
+      "rows": 390425,
+      "source": "202602"
+    },
+    {
+      "duplicate_keys": 25,
+      "no_reg": 458,
+      "rows": 398271,
+      "source": "202603"
+    },
+    {
+      "duplicate_keys": 25,
+      "no_reg": 456,
+      "rows": 398006,
+      "source": "202604"
+    },
+    {
+      "duplicate_keys": 24,
+      "no_reg": 440,
+      "rows": 385619,
+      "source": "202605"
+    },
+    {
+      "duplicate_keys": 22,
+      "no_reg": 446,
+      "rows": 387847,
+      "source": "202606"
+    },
+    {
+      "duplicate_keys": 22,
+      "no_reg": 463,
+      "rows": 393426,
+      "source": "202607"
+    },
+    {
+      "duplicate_keys": 24,
+      "no_reg": 453,
+      "rows": 393548,
+      "source": "202608"
+    },
+    {
+      "duplicate_keys": 21,
+      "no_reg": 428,
+      "rows": 387834,
+      "source": "202609"
+    },
+    {
+      "duplicate_keys": 14,
+      "no_reg": 411,
+      "rows": 371960,
+      "source": "202610"
+    },
+    {
+      "duplicate_keys": 12,
+      "no_reg": 389,
+      "rows": 352359,
+      "source": "202611"
+    }
+  ]
+}
