@@ -33,6 +33,9 @@ def _fixtures():
     bn.append(bn_row("TEST CANCELLED", _fmt(UPLOAD - timedelta(days=20)), status="Deregistered",
                      cancel=_fmt(UPLOAD - timedelta(days=6))))
     co.append(co_row("199999999", "TESTCO SUPER PTY LTD", _fmt(UPLOAD - timedelta(days=6)), subclass="PSTC"))
+    late = fake_abn(40)                                        # status began after the name was registered
+    abr.append(abr_record(late, entity="PRV", status_from="20990203"))
+    bn.append(bn_row("TEST LATE STATUS", _fmt(UPLOAD - timedelta(days=30)), abn=late))
     return abr, bn, co
 
 
@@ -68,6 +71,10 @@ def test_publish_files(published):
     cats = {c["id"]: c for c in ind["bn"]["categories"]}
     assert cats["plumbing"]["w52"] > 0 and cats["ai"]["w52"] > 0
     assert ind["co"]["structural"]["super_trustee"]["w52"] == 1
+    # each fixture keyword has fewer than 20 names, so none may be shown with its count
+    assert not [kw for r in ind.values() for c in r["categories"] for kw in c["top_keywords"] if kw[1] < metrics.WORD_MIN_YEAR]
+    assert _load(ctx, "starting.json")["bn_holders"]["abn_age_days"]["status_changed"] == 1
+    assert _load(ctx, "words/index.json")["words"] == []       # no fixture word reaches the floors
     for rel in ("series/bn_weekly.json", "series/co_weekly.json", "series/monthly.json", "themes.json",
                 "words_rising.json", "places.json", "starting.json", "classifier.json", "health.json", "words/index.json"):
         assert _load(ctx, rel)["meta"]["schema_version"] == 1

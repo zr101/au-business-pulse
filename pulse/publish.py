@@ -38,6 +38,7 @@ ATTRIBUTION = (
 CSV_SOURCE = {"bn": "ASIC Business Names (CC BY 3.0 AU) via AU Business Pulse",
               "co": "ASIC Companies (CC BY 3.0 AU) via AU Business Pulse",
               "abr": "ABN Bulk Extract (CC BY 3.0 AU) via AU Business Pulse",
+              "bn_co": "ASIC Business Names and ASIC Companies (CC BY 3.0 AU) via AU Business Pulse",
               "places": "ASIC and ABR (CC BY 3.0 AU), ABS population (CC BY 4.0), via AU Business Pulse"}
 CODE_DIRS = ("pulse", "rules", "site", "data/reference")
 FEED_ENTRIES = 26
@@ -111,10 +112,11 @@ def build_base(con: duckdb.DuckDBPyConnection, D: Dates, rules: classify.Rules) 
     """Tables bn, co and bn_words (see metrics.py)."""
     con.execute("""
         CREATE OR REPLACE TABLE bn_all AS
-        SELECT name_key, reg_dt, status, cancel_dt, abn, abr_entity, abr_state, abr_postcode, abr_gst, abr_status_from
+        SELECT name_key, reg_dt, status, cancel_dt, abn, abr_entity, abr_state, abr_postcode, abr_gst, abr_status,
+               abr_status_from
         FROM bn_seen
         UNION ALL
-        SELECT b.name_key, b.reg_dt, b.status, b.cancel_dt, NULL::BIGINT, NULL, NULL, NULL, NULL, NULL::DATE
+        SELECT b.name_key, b.reg_dt, b.status, b.cancel_dt, NULL::BIGINT, NULL, NULL, NULL, NULL, NULL, NULL::DATE
         FROM bn_backfill b ANTI JOIN bn_seen s
           ON b.name_key = s.name_key AND b.reg_dt IS NOT DISTINCT FROM s.reg_dt
          AND b.state_num = s.state_num AND b.dup_no = s.dup_no""")
@@ -134,7 +136,7 @@ def build_base(con: duckdb.DuckDBPyConnection, D: Dates, rules: classify.Rules) 
                    FROM co_all o LEFT JOIN cls c USING (name_key)""")
     con.execute(f"""
         CREATE OR REPLACE TABLE bn_words AS
-        SELECT rid, reg_dt, coalesce(abn::VARCHAR, name_key) AS holder,
+        SELECT rid, reg_dt, {metrics.HOLDER_SQL} AS holder,
                unnest(list_distinct({classify.TOKENS.format(col='name_key')})) AS word
         FROM bn WHERE reg_dt BETWEEN $a AND $b""",
                 {"a": min(D.bn_from, cal.year_ago(cal.window(D.week, 13))[0]), "b": D.week_end})
@@ -178,7 +180,8 @@ def run(ctx: Ctx) -> dict:
     bn = metrics.bn_weekly(con, D)
     co = metrics.co_weekly(con, D)
     abn = metrics.abn_flows(con, D)
-    index, shards = metrics.words(con, D)
+    rise = metrics.rising(con, D)
+    index, shards = metrics.words(con, D, also=[r["word"] for r in rise["rising"] + rise["falling"]])
     ind = metrics.industries(con, D, rules)
     gold = _gold(rules, sdir)
     out = {
@@ -189,7 +192,7 @@ def run(ctx: Ctx) -> dict:
         "series/monthly.json": metrics.monthly(con, D),
         "industries.json": ind,
         "themes.json": metrics.themes(con, D, index),
-        "words_rising.json": metrics.rising(con, D),
+        "words_rising.json": rise,
         "places.json": metrics.places(con, D, _population(ctx)),
         "starting.json": metrics.starting(con, D),
         "classifier.json": _classifier(rules, gold, ind),
@@ -330,7 +333,7 @@ def _csv_tables(out: dict):
            [[w, r, s, d, w >= prov] for w, r, s, d in zip(co["weeks"], co["registrations"], co["super_trustee"],
                                                         co["deregistrations"])], "co")
     keys = ["bn_registrations", "bn_cancellations", "co_registrations", "co_super_trustee", "co_deregistrations"]
-    yield ("monthly.csv", ["month", *keys], [[m, *(mo[k][i] for k in keys)] for i, m in enumerate(mo["months"])], "bn")
+    yield ("monthly.csv", ["month", *keys], [[m, *(mo[k][i] for k in keys)] for i, m in enumerate(mo["months"])], "bn_co")
     ind = out["industries.json"]
     for reg, r in ind["registers"].items():
         win = list(ind["windows"])

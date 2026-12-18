@@ -2,30 +2,55 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
 import traceback
+import urllib.error
+import urllib.request
 
 from . import backfill, capture, publish, sources, state
 from .util import PulseError, default_ctx, log, read_json
 
 
+def _deployed_built_at() -> str | None:
+    """built_at of the meta.json the live site serves: "" if it serves none, None if the site can't be read."""
+    req = urllib.request.Request(publish.SITE_URL + "data/api/v1/meta.json", headers={"User-Agent": sources.USER_AGENT})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.load(r).get("built_at") or ""
+    except urllib.error.HTTPError as e:
+        return "" if e.code == 404 else None
+    except (OSError, ValueError):
+        return None
+
+
 def _check(github_output: str | None) -> None:
+    """Decide what this run does. Upstream trouble (CKAN down, a source gone stale) is reported in the
+    upstream_problem output rather than raised, so it never stops a publish of code or of earlier captures."""
     ctx = default_ctx()
-    live = sources.resolve()
-    sources.assert_fresh(live)
     captured = (read_json(ctx.data / "sources.json") or {}).get("captured", {})
-    todo = sources.changed(live, captured)
+    problem, todo = "", set()
+    try:
+        live = sources.resolve()
+        todo = sources.changed(live, captured)
+        sources.assert_fresh(live)
+    except PulseError as e:
+        problem = " ".join(str(e).split())
+        log(f"check: upstream problem: {problem}")
     published = read_json(ctx.data / publish.API / "meta.json") or {}
+    deployed = _deployed_built_at()
     stale = [why for why, yes in (("upstream changed", bool(todo)),
                                   ("code changed", published.get("code_version") != publish.code_version()),
-                                  ("new capture", published.get("captured") != captured)) if yes]
+                                  ("new capture", published.get("captured") != captured),
+                                  ("site behind data", deployed is not None and deployed != published.get("built_at"))) if yes]
     log(f"check: upstream changed since last capture: {sorted(todo) or 'none'}; "
         f"publish needed: {', '.join(stale) or 'no'}")
     if github_output:
         with open(github_output, "a") as f:
-            f.write(f"capture={'true' if todo else 'false'}\npublish={'true' if stale else 'false'}\n")
+            f.write(f"capture={'true' if todo else 'false'}\npublish={'true' if stale else 'false'}\n"
+                    f"upstream_problem={problem}\n")
 
 
 def main(argv: list[str] | None = None) -> int:

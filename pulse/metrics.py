@@ -51,10 +51,14 @@ THEMES = [
 STOPWORDS = {"AND", "THE", "OF", "A", "AN", "BY", "FOR", "IN", "ON", "AT", "TO", "WITH", "CO", "MY", "OUR",
              "PTY", "LTD", "LIMITED", "TRUST", "TRUSTEE", "FOR", "AS", "IS", "IT"}
 WORD_MIN_YEAR = 20        # a word enters the word index once some year has this many names using it
+WORD_MIN_HOLDERS = 10     # ...from at least this many different holders in that same year
 RISE_MIN = 30             # names needed in one of the two windows to be listed as rising or falling
 RISE_MIN_HOLDERS = 15     # distinct holders needed, so one bulk filer cannot make a trend
 POSTCODE_MIN = 20         # smallest postcode cell published
 TOP_KEYWORDS = 5
+# Who holds a business name, for the holder floors. ASIC drops the ABN from cancelled names, so where it
+# is unknown, the names registered on one day count as one holder: bulk filers register in batches.
+HOLDER_SQL = "coalesce(abn::VARCHAR, 'day ' || reg_dt::VARCHAR)"
 
 
 def iso(d: date | None) -> str | None:
@@ -201,12 +205,12 @@ def _abn_tile(abn: dict) -> dict:
     t = {"id": "abn_new", "status": "ok", "extract": last["extract"], "span_days": last["span_days"],
          "week": last["new"] + last["reactivated"], "new": last["new"], "reactivated": last["reactivated"],
          "note": "includes contractors and gig workers", "change": None}
-    if len(weekly) >= 57:  # 4 weeks now and the same 4 weeks a year earlier, all 7-day spans
-        by = {x["extract"]: x["new"] + x["reactivated"] for x in weekly}
-        cur = [by.get(iso(date.fromisoformat(last["extract"]) - timedelta(weeks=k))) for k in range(4)]
-        old = [by.get(iso(date.fromisoformat(last["extract"]) - cal.YEAR - timedelta(weeks=k))) for k in range(4)]
-        if None not in cur and None not in old:
-            t |= {"four_weeks": sum(cur), "four_weeks_year_ago": sum(old), "change": round(sum(cur) / sum(old) - 1, 4)}
+    # 4 weeks now and the same 4 weeks a year earlier, all 7-day spans
+    by = {x["extract"]: x["new"] + x["reactivated"] for x in weekly}
+    cur = [by.get(iso(date.fromisoformat(last["extract"]) - timedelta(weeks=k))) for k in range(4)]
+    old = [by.get(iso(date.fromisoformat(last["extract"]) - cal.YEAR - timedelta(weeks=k))) for k in range(4)]
+    if None not in cur and None not in old:
+        t |= {"four_weeks": sum(cur), "four_weeks_year_ago": sum(old), "change": round(sum(cur) / sum(old) - 1, 4)}
     return t
 
 
@@ -227,7 +231,8 @@ def industries(con, D, rules) -> dict:
         for cat, keyword, n in con.execute(f"""
                 SELECT category, keyword, count(*) n FROM {table}
                 WHERE category IS NOT NULL AND {'structure IS NULL AND' if reg == 'co' else ''} reg_dt BETWEEN $a AND $b
-                GROUP BY category, keyword QUALIFY row_number() OVER (PARTITION BY category ORDER BY n DESC, keyword) <= {TOP_KEYWORDS}
+                GROUP BY category, keyword HAVING count(*) >= {WORD_MIN_YEAR}
+                {f'AND count(DISTINCT {HOLDER_SQL}) >= {WORD_MIN_HOLDERS}' if reg == 'bn' else ''} QUALIFY row_number() OVER (PARTITION BY category ORDER BY n DESC, keyword) <= {TOP_KEYWORDS}
                 ORDER BY category, n DESC, keyword""", {"a": w52[0], "b": w52[1]}).fetchall():
             kw.setdefault(cat, []).append([keyword, n])
         zero = {k: 0 for k in windows}
@@ -289,16 +294,20 @@ def _monthly_categories(con, D, table: str, reg: str) -> dict:
 
 # ---------------------------------------------------------------- words and themes
 
-def words(con, D) -> tuple[dict, dict[str, dict]]:
-    """The word index: names per year (since the national register began) and per month (36 months),
-    for every word some year used at least WORD_MIN_YEAR times. Returns (index, shards by first character)."""
+def words(con, D, also: list[str] = ()) -> tuple[dict, dict[str, dict]]:
+    """The word index: names per year (since the series start) and per month (up to 36 months), for every
+    word that some year used in at least WORD_MIN_YEAR names from WORD_MIN_HOLDERS holders, plus the words
+    in `also` (the rising and falling lists, so every listed word can be looked up).
+    Returns (index, shards by first character)."""
     years = list(range(D.bn_from.year, D.week_end.year + 1))
-    months = cal.complete_months(D.week_end, 36)
+    months = [m for m in cal.complete_months(D.week_end, 36) if m >= D.bn_from]
     m_end = cal.month_end(months[-1])
     con.execute(f"""CREATE OR REPLACE TEMP TABLE wy AS
-        SELECT word, year(reg_dt) y, count(*) n FROM bn_words WHERE reg_dt BETWEEN $a AND $b
+        SELECT word, year(reg_dt) y, count(*) n, count(DISTINCT holder) h FROM bn_words WHERE reg_dt BETWEEN $a AND $b
         AND regexp_matches(word, '[A-Z]') AND length(word) >= 2 GROUP BY 1, 2""", {"a": D.bn_from, "b": D.week_end})
-    con.execute(f"CREATE OR REPLACE TEMP TABLE keep AS SELECT DISTINCT word FROM wy WHERE n >= {WORD_MIN_YEAR}")
+    con.execute(f"""CREATE OR REPLACE TEMP TABLE keep AS
+        SELECT word FROM wy WHERE n >= {WORD_MIN_YEAR} AND h >= {WORD_MIN_HOLDERS}
+        UNION SELECT unnest($also::VARCHAR[])""", {"also": list(also)})
     yearly: dict = {}
     for w, y, n in con.execute("SELECT word, y, n FROM wy SEMI JOIN keep USING (word)").fetchall():
         yearly.setdefault(w, {})[y] = n
@@ -319,7 +328,7 @@ def words(con, D) -> tuple[dict, dict[str, dict]]:
     index = {"years": years, "year_totals": year_tot, "partial": {str(years[0]): f"from {iso(D.bn_from)}",
                                                                   str(years[-1]): f"to {iso(D.week_end)}"},
              "months": [m.strftime("%Y-%m") for m in months], "month_totals": month_tot,
-             "min_names_in_a_year": WORD_MIN_YEAR,
+             "min_names_in_a_year": WORD_MIN_YEAR, "min_holders_in_a_year": WORD_MIN_HOLDERS,
              "words": sorted(yearly, key=lambda w: (-sum(yearly[w].values()), w)),
              "shards": sorted(shards)}
     return index, shards
@@ -416,12 +425,13 @@ def starting(con, D) -> dict:
     entity = dict(con.execute(f"SELECT {ent}, count(*) FROM bn WHERE reg_dt BETWEEN $a AND $b GROUP BY 1", p).fetchall())
     age = dict(con.execute("""
         SELECT CASE WHEN abr_status_from IS NULL THEN 'unknown'
+                    WHEN abr_status <> 'ACT' OR abr_status_from > reg_dt + 7 THEN 'status_changed'
                     WHEN reg_dt - abr_status_from <= 30 THEN '0-30'
                     WHEN reg_dt - abr_status_from <= 365 THEN '31-365' ELSE 'over_365' END, count(*)
         FROM bn WHERE reg_dt BETWEEN $a AND $b GROUP BY 1""", p).fetchall())
     gst = dict(con.execute(f"""SELECT coalesce(abr_gst, 'unmatched'), count(*) FROM bn
                                WHERE reg_dt BETWEEN $a AND $b GROUP BY 1""", p).fetchall())
-    months = cal.complete_months(D.week_end, 13)
+    months = [m for m in cal.complete_months(D.week_end, 13) if m >= D.bn_from]
     m_end = cal.month_end(months[-1])
     em: dict = {}
     for m, g, n in con.execute(f"""SELECT date_trunc('month', reg_dt)::DATE, {ent}, count(*) FROM bn
@@ -443,7 +453,7 @@ def starting(con, D) -> dict:
     return {
         "window": [iso(w[0]), iso(w[1])],
         "bn_holders": {"entity": {g: entity.get(g, 0) for g in ENTITY_ORDER},
-                       "abn_age_days": {k: age.get(k, 0) for k in ("0-30", "31-365", "over_365", "unknown")},
+                       "abn_age_days": {k: age.get(k, 0) for k in ("0-30", "31-365", "over_365", "status_changed", "unknown")},
                        "gst_when_matched": {"registered": gst.get("ACT", 0), "not_registered": gst.get("NON", 0),
                                             "cancelled": gst.get("CAN", 0), "unmatched": gst.get("unmatched", 0)}},
         "bn_holders_monthly": {"months": [m.strftime("%Y-%m") for m in months],
