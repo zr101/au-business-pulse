@@ -1,0 +1,11 @@
+{
+  "attribution": "Contains data from the ASIC Business Names Dataset and ASIC Company Dataset (Australian Securities and Investments Commission) and the ABN Bulk Extract (Australian Business Register), published on data.gov.au under CC BY 3.0 AU (https://creativecommons.org/licenses/by/3.0/au/). Business-name cancellations from 2010 to 2025 also come from files of ASIC data published at https://github.com/nickjevershed/asic_business_names_register (no licence stated; used only for aggregate counts). Population: Australian Bureau of Statistics, CC BY 4.0. Changes: records combined, compared week to week, classified into industries by our keyword rules and aggregated to counts. ASIC, the ABR and the ABS do not endorse this project.",
+  "schema_version": 1,
+  "weeks": [
+    {
+      "end": "2026-12-13",
+      "published_at": "2026-12-19T00:30:13+00:00",
+      "start": "2026-12-07"
+    }
+  ]
+}

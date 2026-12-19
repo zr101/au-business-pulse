@@ -1,0 +1,72 @@
+{
+  "attribution": "Contains data from the ASIC Business Names Dataset and ASIC Company Dataset (Australian Securities and Investments Commission) and the ABN Bulk Extract (Australian Business Register), published on data.gov.au under CC BY 3.0 AU (https://creativecommons.org/licenses/by/3.0/au/). Business-name cancellations from 2010 to 2025 also come from files of ASIC data published at https://github.com/nickjevershed/asic_business_names_register (no licence stated; used only for aggregate counts). Population: Australian Bureau of Statistics, CC BY 4.0. Changes: records combined, compared week to week, classified into industries by our keyword rules and aggregated to counts. ASIC, the ABR and the ABS do not endorse this project.",
+  "built_at": "2026-12-19T00:30:13+00:00",
+  "captured": {
+    "abr": {
+      "captured_at": "2026-12-18T12:53:30+00:00",
+      "extract_date": "2026-12-16",
+      "last_modified": {
+        "part1": "2026-12-15T22:13:02.783288",
+        "part2": "2026-12-15T22:14:37.864891"
+      },
+      "members": 20,
+      "records": 20751766
+    },
+    "bn": {
+      "captured_at": "2026-12-18T12:53:30+00:00",
+      "file_date": "2026-12-17",
+      "last_modified": {
+        "zip": "2026-12-17T23:43:40.782645"
+      },
+      "max_reg": "2026-12-18",
+      "rows": 3326555
+    },
+    "co": {
+      "captured_at": "2026-12-18T12:53:30+00:00",
+      "file_date": "2026-12-16",
+      "last_modified": {
+        "zip": "2026-12-16T00:09:27.036831"
+      },
+      "max_reg": "2026-12-14",
+      "rows": 4037957
+    }
+  },
+  "code_version": "2a2c17133ee0",
+  "licence": "CC BY 4.0 for our contributions; upstream data CC BY 3.0 AU (ASIC, ABR) and CC BY 4.0 (ABS)",
+  "repo": "https://github.com/zr101/au-business-pulse",
+  "reporting_week": {
+    "end": "2026-12-13",
+    "provisional_from": "2026-11-30",
+    "start": "2026-12-07"
+  },
+  "rules_version": "457061ccd8c8",
+  "schema_version": 1,
+  "series_start": {
+    "bn": "2012-05-28",
+    "co_deregistrations": "2025-12-22",
+    "co_registrations": "2024-12-23"
+  },
+  "site": "https://zr101.github.io/au-business-pulse/",
+  "sources": {
+    "abr": {
+      "extract_date": "2026-12-16",
+      "label": "ABN Bulk Extract",
+      "records": 20751766,
+      "url": "https://data.gov.au/data/dataset/abn-bulk-extract"
+    },
+    "bn": {
+      "data_through": "2026-12-17",
+      "file_date": "2026-12-17",
+      "label": "ASIC Business Names",
+      "rows": 3326555,
+      "url": "https://data.gov.au/data/dataset/asic-business-names"
+    },
+    "co": {
+      "data_through": "2026-12-13",
+      "file_date": "2026-12-16",
+      "label": "ASIC Companies",
+      "rows": 4037957,
+      "url": "https://data.gov.au/data/dataset/asic-companies"
+    }
+  }
+}
