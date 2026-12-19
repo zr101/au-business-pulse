@@ -14,6 +14,7 @@ public ASIC and Australian Business Register data, and every rule is open to cor
 | [This week](https://zr101.github.io/au-business-pulse/) | How many business names and companies were registered last week, against the same weeks a year earlier, and how that has moved since 2012 |
 | [Industries](https://zr101.github.io/au-business-pulse/industries.html) | Which industries are growing or shrinking: 67 categories in the 19 ANZSIC divisions, over 13 and 52 weeks, each month and (for business names) each year since 2012 |
 | [Name trends](https://zr101.github.io/au-business-pulse/names.html) | How often any word is used in new business names, each year since 2012 and each month: AI, padel, matcha, NDIS, vape… plus the words rising and falling fastest |
+| [Word cloud](https://zr101.github.io/au-business-pulse/words.html) | The words used most in new business names or company names over the last month, 6 or 12 months, or any dates you choose, each coloured by whether it is more or less common than a year earlier |
 | [Places](https://zr101.github.io/au-business-pulse/places.html) | New names per 10,000 residents by state, and the busiest postcodes |
 | [Who's starting](https://zr101.github.io/au-business-pulse/starting.html) | Sole traders, companies and trusts; how new their ABNs are; GST take-up; super-fund trustee companies |
 | [Data & methods](https://zr101.github.io/au-business-pulse/methods.html) | Sources, definitions, measured accuracy, a check against ASIC's own figures, downloads and how to cite |

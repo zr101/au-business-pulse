@@ -17,7 +17,10 @@ in the name-trend files only if, in some year, at least 20 new business names fr
 different holders used it, or if it is on the rising or falling list (which needs 30 names
 from 15 holders). Holders are distinct ABNs; where ASIC no longer shows a cancelled name's ABN,
 the names registered on one day count as one holder, so a business that filed on many different
-days can count as several.
+days can count as several. A word from company names appears in the word-cloud files only if,
+in some year, at least 20 new company names used it, from companies in at least 10 different
+postcodes (as recorded in the ABN register), so one adviser registering a batch of companies
+can't make a word appear.
 
 ## Conventions
 
@@ -146,6 +149,31 @@ the same weeks a year earlier (`year_ago`). Per word: `names` and `holders` in e
 the near end of that range. `min_names` and `min_holders` are the thresholds for inclusion;
 the holder rule keeps one filer's batch of names from making a trend.
 
+### `api/v1/cloud/index.json`, `api/v1/cloud/<register>-<year>.json` and `api/v1/cloud/<register>-recent.json`
+
+Words used each week in new business names (`bn`) and company names (`co`), for the Word cloud
+page. For each register, `index.json` gives `from` and `to` (the first Monday and last Sunday
+covered), the `years` that have a file, `recent_from` (the first week of the recent file) and
+`words`, ordered by use over the whole series. Business-name words are the words searchable on
+Name trends; a company-name word is listed once, in some year, at least `min_names_in_a_year`
+company names used it from at least `min_postcodes_in_a_year` postcodes. A short list of
+common words (AND, THE, PTY, LTD, TRUST and others) is left out. Weeks from
+`provisional_from` may still change.
+
+`dispersion` is how much more the weekly share of a common word varies than chance alone would
+make it (1 means not at all): the median, over the 100 most used words of the recent file's
+settled weeks, of the average squared difference between consecutive weeks' shares, scaled so
+independent names give 1. The page multiplies the variance of each change in share by it.
+
+Each count file has `weeks` (Mondays), `words` (its columns), `total` (names or companies
+registered that week, as in the weekly series) and `counts`: one row per week, aligned with the
+file's `words`, giving how many new names used each word. A name counts once per word, and
+trailing zeros are left off a row. A file's `words` follow the index's order as of the same
+publish; match columns by word, not by position, because the order changes every week.
+`<register>-<year>.json` holds the weeks whose Monday falls in that year;
+`<register>-recent.json` holds the last `recent_weeks` weeks (fewer for companies, whose series
+is shorter). Add up any run of weeks to get a period's counts.
+
 ### `api/v1/themes.json`
 
 Followed themes (AI, padel, NDIS and others): for each, `id`, `label`, the `words` it
@@ -197,7 +225,7 @@ still change.
 
 ## Files kept in git
 
-The repository keeps the files above except `api/v1/words/`, `csv/` and `feed.xml`, which are
+The repository keeps the files above except `api/v1/words/`, `api/v1/cloud/`, `csv/` and `feed.xml`, which are
 rebuilt every run and published only on the site, so `git log data/` is a history of every
 published figure. It also keeps the pipeline's own records:
 

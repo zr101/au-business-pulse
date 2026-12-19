@@ -272,3 +272,142 @@ function listSvg(rows, width, marks, o) {
     ...marks(r, labelW, trackW),
     h('text', { x: W, y: 16, 'text-anchor': 'end', 'font-weight': 650, fill: ink }, r.display ?? int(r.value)))))
 }
+
+// ------------------------------------------------------------------ word cloud
+const SVG_NS = 'http://www.w3.org/2000/svg'
+const MIN_FONT = 11, PAD = 3
+function svgEl(tag, attrs, text) {
+  const el = document.createElementNS(SVG_NS, tag)
+  for (const [k, v] of Object.entries(attrs)) if (v != null) el.setAttribute(k, v)
+  if (text != null) el.textContent = text
+  return el
+}
+
+/** A word's ink box at 100px. The words are capitals, so the box hugs the letters. */
+function inkBox(text, weight) {
+  ctx2d ??= document.createElement('canvas').getContext('2d')
+  ctx2d.font = `${weight} 100px ${FONT}`
+  const m = ctx2d.measureText(text)
+  return { left: m.actualBoundingBoxLeft, w: m.actualBoundingBoxLeft + m.actualBoundingBoxRight, adv: m.width,
+    ascent: m.actualBoundingBoxAscent, h: m.actualBoundingBoxAscent + m.actualBoundingBoxDescent }
+}
+
+/** Each word starts its search at an angle fixed by its letters, so the same data always draws the same cloud. */
+function startAngle(text) {
+  let x = 7
+  for (const c of text) x = (x * 31 + c.charCodeAt(0)) % 100003
+  return (x % 628) / 100
+}
+
+const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+
+/** Place words largest first on an elliptical spiral from the centre. Words that would be smaller than
+ * MIN_FONT are left out. Returns null if a word finds no room, unless keep is set: then the words that
+ * fit are returned and the rest are left out. */
+function spiral(items, W, H, scale, keep) {
+  const aspect = W / H, out = []
+  for (const it of items) {
+    const f = scale * it.rel
+    if (f < MIN_FONT) continue
+    const w = (it.box.w * f) / 100 + 2 * PAD, h = (it.box.h * f) / 100 + 2 * PAD
+    const t0 = startAngle(it.text)
+    let spot = null, hit = null
+    for (let t = 0, r = 0; r <= H; t += Math.min(0.5, 3 / Math.max(1, r)), r = 1.6 * t) {
+      const b = { x: W / 2 + aspect * r * Math.cos(t + t0) - w / 2, y: H / 2 + r * Math.sin(t + t0) - h / 2, w, h }
+      if (b.x < 0 || b.x + w > W || (hit && overlaps(hit, b))) continue
+      hit = out.find((o) => overlaps(o, b))
+      if (!hit) { spot = b; break }
+    }
+    if (spot) out.push(Object.assign(spot, { f, it }))
+    else if (!keep) return null
+  }
+  return out
+}
+
+/**
+ * wordCloud(body, width, {title, words: [{text, value, color, weight, href, say, tip: [{value, label}]}]})
+ * Words sized by value, area-true (font size grows with the square root), placed largest first and all
+ * horizontal. Words that would be drawn smaller than MIN_FONT are left out rather than enlarged, so sizes
+ * stay true; the result's `shown` lists the words drawn. Tab enters the cloud and the arrow keys move
+ * between words in rank order; each word's tooltip repeats what the table says about it.
+ */
+export function wordCloud(body, width, o) {
+  const W = Math.max(280, width)
+  const H = Math.round(Math.min(560, Math.max(300, W * 0.55)))
+  const top = o.words[0]?.value || 1
+  const all = o.words.map((w) => ({ ...w, rel: Math.sqrt(w.value / top), box: inkBox(w.text, w.weight) }))
+  // The largest words fill about 38% of the area, the first no wider than 80% of it. Taking words in
+  // order, stop at the first that this scale would draw too small to read: every smaller one is too.
+  const cap = Math.min(120, (0.8 * W * 100) / (all[0]?.box.w || 1))
+  let scale = cap, need = 0, k = 0
+  for (const it of all) {
+    const more = need + (it.box.w * it.box.h * it.rel ** 2) / 1e4
+    const s = Math.min(cap, Math.sqrt((0.38 * W * H) / more))
+    if (k && s * it.rel < MIN_FONT) break
+    need = more; scale = s; k++
+  }
+  const items = all.slice(0, k)
+  let placed = null
+  for (let t = 0; t < 5 && !placed; t++) {
+    placed = spiral(items, W, H, scale, false)
+    if (!placed) scale *= 0.9
+  }
+  placed ??= spiral(items, W, H, scale, true)
+
+  const minY = Math.min(...placed.map((p) => p.y)), Ht = Math.ceil(Math.max(...placed.map((p) => p.y + p.h)) - minY)
+  const svg = svgEl('svg', { xmlns: SVG_NS, width: W, height: Ht, viewBox: `0 0 ${W} ${Ht}`, 'font-family': FONT, role: 'group',
+    'aria-label': `${o.title}. Tab into the cloud, then use the arrow keys to move from word to word, largest first.` })
+  const tip = h('div', { class: 'tip', hidden: true })
+  const wrap = h('div', { class: 'cloud' }, svg, tip)
+  const links = placed.map((p, i) => {
+    const y = p.y - minY, size = +p.f.toFixed(1)
+    const a = svgEl('a', { href: p.it.href, tabindex: i ? -1 : 0, 'aria-label': p.it.say, role: p.it.href ? null : 'img' })
+    // textLength keeps each word the width it was laid out at, should another font stand in (an exported file).
+    a.append(svgEl('rect', { x: p.x, y, width: p.w, height: p.h, rx: 3, fill: 'transparent' }),
+      svgEl('text', { x: p.x + PAD + (p.it.box.left * p.f) / 100, y: y + PAD + (p.it.box.ascent * p.f) / 100,
+        'font-size': size, 'font-weight': p.it.weight, fill: colour(p.it.color),
+        textLength: +((p.it.box.adv * size) / 100).toFixed(1), lengthAdjust: 'spacingAndGlyphs' }, p.it.text))
+    svg.append(a)
+    return a
+  })
+  fill(body, wrap)
+
+  function show(i) {
+    const p = placed[i], sx = wrap.clientWidth / W, y = p.y - minY
+    tipRows(tip, p.it.text, p.it.tip)
+    tip.hidden = false
+    tip.style.left = `${Math.max(0, Math.min((p.x + p.w / 2) * sx - tip.offsetWidth / 2, wrap.clientWidth - tip.offsetWidth))}px`
+    const below = (y + p.h) * sx + 6
+    tip.style.top = `${below + tip.offsetHeight > wrap.clientHeight ? Math.max(0, y * sx - tip.offsetHeight - 6) : below}px`
+  }
+  links.forEach((a, i) => {
+    a.addEventListener('pointerenter', () => show(i))
+    a.addEventListener('pointerleave', () => { if (document.activeElement !== a) tip.hidden = true })
+    a.addEventListener('focus', () => {   // the word's own label is read out, so nothing is announced
+      links.forEach((l, j) => l.setAttribute('tabindex', j === i ? 0 : -1))
+      show(i)
+    })
+    a.addEventListener('blur', () => { tip.hidden = true })
+  })
+  svg.addEventListener('keydown', (e) => {
+    const i = links.indexOf(document.activeElement)
+    if (i < 0) return
+    if (e.key === 'Escape') { tip.hidden = true; return }
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
+    const j = step ? i + step : e.key === 'Home' ? 0 : e.key === 'End' ? links.length - 1 : null
+    if (j == null) return
+    e.preventDefault()
+    links[Math.max(0, Math.min(links.length - 1, j))].focus()
+  })
+  /** For export: links that work from a saved file, without the page's keyboard wiring. */
+  function exported() {
+    const copy = svg.cloneNode(true)
+    for (const a of copy.querySelectorAll('a')) {
+      if (a.hasAttribute('href')) a.setAttribute('href', new URL(a.getAttribute('href'), location.href).href)
+      a.removeAttribute('tabindex')
+      a.removeAttribute('role')
+    }
+    return copy
+  }
+  return { svg: exported, shown: placed.map((p) => p.it) }
+}

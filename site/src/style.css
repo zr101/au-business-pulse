@@ -21,6 +21,9 @@
   --neg: #ec4647;           /* diverging: down */
   --before: #84b9f3;        /* dumbbell: earlier period (blue 250) */
   --after: #1b64be;         /* dumbbell: latest period (blue 550) */
+  --word-up: #1b64be;       /* word cloud text: more common, less common, little change (>= 5:1 in both themes) */
+  --word-down: #c4302f;
+  --word-same: #666666;
   --warning: #fbb315;
   --critical: #dc3c3d;
   --good: #0aac23;
@@ -34,6 +37,7 @@
     --mute: #474747; --tint: #232323; --context: #6e6e6e;
     --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
     --pos: #338ced; --neg: #eb6263; --before: #1757ac; --after: #6aabf1;
+    --word-up: #6aabf1; --word-down: #eb6263; --word-same: #8a8a8a;
     --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .5); --ring: rgba(255, 255, 255, .10);
   }
 }
@@ -43,6 +47,7 @@
   --mute: #474747; --tint: #232323; --context: #6e6e6e;
   --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
   --pos: #338ced; --neg: #eb6263; --before: #1757ac; --after: #6aabf1;
+  --word-up: #6aabf1; --word-down: #eb6263; --word-same: #8a8a8a;
   --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .5); --ring: rgba(255, 255, 255, .10);
 }
 
@@ -199,13 +204,26 @@ main { padding-bottom: 4rem; }
 
 /* controls: one row above what they scope */
 .controls { display: flex; flex-wrap: wrap; gap: .8rem 1.6rem; align-items: center; margin: 0 0 1.6rem; padding: .7rem 0; border-bottom: 1px solid var(--rule); }
-.control { display: flex; align-items: center; gap: .6rem; }
+.control { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; min-width: 0; max-width: 100%; }   /* on the narrowest screens the label goes above its buttons and a long list narrows */
 .control-label { font-size: .74rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
 .seg { display: inline-flex; border: 1px solid var(--ink); border-radius: 6px; overflow: hidden; }
 .seg button { font: 600 .86rem/1 var(--font); background: none; color: var(--ink); border: 0; padding: .5rem .8rem; cursor: pointer; }
 .seg button + button { border-left: 1px solid var(--ink); }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--page); }
 .select { font: 500 .9rem var(--font); color: var(--ink); background: var(--page); border: 1px solid var(--ink-2); border-radius: 6px; padding: .4rem .5rem; max-width: 100%; }
+
+/* word cloud: words are links; a hover or focus box marks the one being read */
+.cloud { position: relative; }
+.cloud svg { display: block; width: 100%; height: auto; overflow: visible; }
+.cloud a { outline: none; cursor: pointer; }
+.cloud a rect { fill: transparent; rx: 3px; }
+.cloud a:hover rect, .cloud a:focus rect { fill: var(--tint); }
+.cloud a:focus-visible rect { stroke: var(--ink); stroke-width: 1.5px; }
+.date-field { display: inline-flex; align-items: center; gap: .6rem; }
+.seg button { white-space: nowrap; }
+.dates input { font-variant-numeric: tabular-nums; }
+.range-line { font-size: .9rem; color: var(--ink-2); margin: -.8rem 0 1.4rem; }
+.range-line b { color: var(--ink); font-weight: 650; }
 
 /* word search */
 .search { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 0 0 1rem; position: relative; }
@@ -242,7 +260,7 @@ dl.defs dd { margin: 0; color: var(--ink); }
 .colophon-grid { border-top: 1px solid var(--ink); padding-top: 1.4rem; display: grid; gap: 1.5rem 3rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
 .colophon h2 { font-size: .76rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); margin-bottom: .6rem; }
 .colophon p { font-size: .9rem; }
-.fineprint { font-size: .8rem !important; color: var(--ink-2); line-height: 1.5; }
+.fineprint { font-size: .8rem !important; color: var(--ink-2); line-height: 1.5; overflow-wrap: anywhere; } /* long URLs wrap on phones */
 
 /* ---------------------------------------------------------------- motion, print */
 @media (prefers-reduced-motion: no-preference) {

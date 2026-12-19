@@ -9,6 +9,7 @@ const NAV = [
   ['index', 'This week'],
   ['industries', 'Industries'],
   ['names', 'Name trends'],
+  ['words', 'Word cloud'],
   ['places', 'Places'],
   ['starting', "Who's starting"],
   ['methods', 'Data & methods'],

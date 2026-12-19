@@ -43,7 +43,7 @@ CSV_SOURCE = {"bn": "ASIC Business Names (CC BY 3.0 AU) via AU Business Pulse",
 CODE_DIRS = ("pulse", "rules", "site", "data/reference")
 FEED_ENTRIES = 26
 # Public files that are rebuilt every run and not kept in git (see .gitignore).
-UNTRACKED = ("api/v1/words/", "csv/")
+UNTRACKED = ("api/v1/words/", "api/v1/cloud/", "csv/")
 
 
 @dataclass(frozen=True)
@@ -109,7 +109,7 @@ def build_dates(con: duckdb.DuckDBPyConnection, ledger: dict) -> Dates:
 
 
 def build_base(con: duckdb.DuckDBPyConnection, D: Dates, rules: classify.Rules) -> None:
-    """Tables bn, co and bn_words (see metrics.py)."""
+    """Tables bn, co, bn_words and co_words (see metrics.py)."""
     con.execute("""
         CREATE OR REPLACE TABLE bn_all AS
         SELECT name_key, reg_dt, status, cancel_dt, abn, abr_entity, abr_state, abr_postcode, abr_gst, abr_status,
@@ -140,6 +140,10 @@ def build_base(con: duckdb.DuckDBPyConnection, D: Dates, rules: classify.Rules) 
                unnest(list_distinct({classify.TOKENS.format(col='name_key')})) AS word
         FROM bn WHERE reg_dt BETWEEN $a AND $b""",
                 {"a": min(D.bn_from, cal.year_ago(cal.window(D.week, 13))[0]), "b": D.week_end})
+    con.execute(f"""
+        CREATE OR REPLACE TABLE co_words AS
+        SELECT reg_dt, abr_postcode AS postcode, unnest(list_distinct({classify.TOKENS.format(col='name_key')})) AS word
+        FROM co WHERE reg_dt BETWEEN $a AND $b""", {"a": D.co_reg_from, "b": D.week_end})
     con.execute("DROP TABLE bn_all; DROP TABLE co_all")
 
 
@@ -183,6 +187,7 @@ def run(ctx: Ctx) -> dict:
     rise = metrics.rising(con, D)
     listed = {r["word"] for r in rise["rising"] + rise["falling"]} | _frozen_words(ctx)
     index, shards = metrics.words(con, D, also=sorted(listed))
+    cloud = metrics.cloud(con, D, index["words"])
     ind = metrics.industries(con, D, rules)
     gold = _gold(rules, sdir)
     out = {
@@ -199,6 +204,7 @@ def run(ctx: Ctx) -> dict:
         "classifier.json": _classifier(rules, gold, ind),
         "words/index.json": index,
         **{f"words/{k}.json": v for k, v in shards.items()},
+        **{f"cloud/{k}.json": v for k, v in cloud.items()},
     }
     out["health.json"] = _health(ctx, D, con, out)
     vocab = _vocabulary(rules)

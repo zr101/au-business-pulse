@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <title>Word cloud: the words in new business and company names · AU Business Pulse</title>
+  <meta name="description" content="The words used most in new Australian business names or company names over any period since 2012, and which of them are more or less common than a year earlier.">
+  <!--head-->
+</head>
+<body>
+  <!--header-->
+  <main id="main">
+    <section class="page-head">
+      <p class="kicker">Word cloud</p>
+      <h1>What new names are made of</h1>
+      <p class="lede">The words used most in the business names or company names registered over any period you choose.
+        Colour marks the words that are clearly more or less common than a year earlier.</p>
+    </section>
+
+    <div class="controls" role="group" aria-label="What to show">
+      <div class="control"><span class="control-label" id="c-register">Register</span>
+        <div class="seg" role="group" aria-labelledby="c-register" data-control="register">
+          <button type="button" data-value="bn">Business names</button><button type="button" data-value="co">Companies</button></div></div>
+      <div class="control"><span class="control-label" id="c-range">Last</span>
+        <div class="seg" role="group" aria-labelledby="c-range" data-control="range">
+          <button type="button" data-value="1m">Month</button><button type="button" data-value="6m">6 months</button><button type="button" data-value="12m">12 months</button></div></div>
+      <form class="control dates" data-dates>
+        <span class="date-field"><label class="control-label" for="from">From</label><input class="select" type="date" id="from" name="from" required></span>
+        <span class="date-field"><label class="control-label" for="to">To</label><input class="select" type="date" id="to" name="to" required></span>
+        <button class="btn" type="submit">Show these dates</button>
+      </form>
+    </div>
+    <p class="range-line" data-range aria-live="polite"></p>
+    <div data-slot="cloud"></div>
+
+    <section class="section prose" id="how">
+      <div class="section-head"><span class="section-num">01</span><h2>How to read it</h2></div>
+      <ul>
+        <li><strong>Size</strong> shows how many new names used the word in the period: a word twice the area was used about twice as often.
+          Each name counts once per word, however often the word repeats in it. Words too small to read are left out of the cloud rather
+          than enlarged, so on a small screen it shows fewer words; the table lists all 100.</li>
+        <li><strong>Colour</strong> compares the word's share of all new names with the same weeks a year earlier. Blue words are at least
+          10% more common and red words at least 10% less common, at the cautious end of the 95% range; grey words show no clear change:
+          they changed less than that, or too few names used them to tell. The ranges allow for the extra variation from week to week
+          that each register shows, such as batches of names from one filer.</li>
+        <li><strong>Periods</strong> are whole weeks, Monday to Sunday, so the dates you pick widen to the weeks that hold them. Last month is
+          the latest 4 complete weeks, 6 months is 26 weeks and 12 months is 52. The latest two weeks are provisional.</li>
+        <li><strong>Business names and companies</strong> are separate registers, and one business can appear in both, so they are never
+          added together. Business names go back to May 2012, when the national register began; companies go back to December 2024,
+          as far as ASIC's file still holds nearly all of them.</li>
+        <li><strong>Which words appear:</strong> single whole words from the word list. A business-name word must have been used in at least
+          20 names from at least 10 different holders in some year; a company-name word in at least 20 company names from at least 10
+          different postcodes in some year. So no word can point to one person, one family or one bulk filer. Joining words such as
+          AND, THE, OF, PTY and LTD are left out.</li>
+        <li>Select a word to follow it on <a href="names.html">Name trends</a>, back to 2012. The table, CSV and API hold the same figures:
+          see <a href="methods.html#downloads">downloads</a>.</li>
+      </ul>
+    </section>
+  </main>
+  <!--footer-->
+  <script type="module" src="/src/pages/words.js"></script>
+</body>
+</html>

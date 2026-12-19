@@ -5,6 +5,7 @@ Every function returns plain counts and shares (no names). Tables used:
          with its industry category; one row per registration (rid)
   co     every company seen (its current name), with its industry category or structure
   bn_words  the distinct words of each business name (rid, reg_dt, word, holder)
+  co_words  the distinct words of each company name since the company series starts (reg_dt, postcode, word)
   abr_snapshot, abr_events  from the archive
 Dates come from publish.Dates."""
 from __future__ import annotations
@@ -52,6 +53,9 @@ STOPWORDS = {"AND", "THE", "OF", "A", "AN", "BY", "FOR", "IN", "ON", "AT", "TO",
              "PTY", "LTD", "LIMITED", "TRUST", "TRUSTEE", "FOR", "AS", "IS", "IT"}
 WORD_MIN_YEAR = 20        # a word enters the word index once some year has this many names using it
 WORD_MIN_HOLDERS = 10     # ...from at least this many different holders in that same year
+CO_WORD_MIN_POSTCODES = 10  # a company-name word enters the word cloud once some year has WORD_MIN_YEAR names
+                            # using it from this many different postcodes
+CLOUD_RECENT_WEEKS = 104  # the word cloud's recent file: the last year and the year before it
 RISE_MIN = 30             # names needed in one of the two windows to be listed as rising or falling
 RISE_MIN_HOLDERS = 15     # distinct holders needed, so one filer's batch of names cannot make a trend
 POSTCODE_MIN = 20         # smallest postcode cell published
@@ -386,6 +390,96 @@ def rising(con, D) -> dict:
     return {"window": [iso(cur[0]), iso(cur[1])], "year_ago": [iso(prev[0]), iso(prev[1])],
             "names": n_cur, "names_year_ago": n_prev, "min_names": RISE_MIN, "min_holders": RISE_MIN_HOLDERS,
             "rising": up, "falling": down}
+
+
+def dispersion(counts: list[list[int]], totals: list[int], top: int = 100) -> float:
+    """How much more the weekly share of a common word varies than chance alone would make it vary.
+
+    For consecutive weeks with a and b names using the word out of A and B new names, and the word's share s
+    over all the weeks, (a/A - b/B)^2 / (s (1/A + 1/B)) averages 1 when names arrive independently. Batches
+    of names from one filer push it up. Returns the median over the `top` most used words, never below 1,
+    for widening the ranges of changes in share."""
+    if len(counts) < 2:
+        return 1.0
+    sums: dict[int, int] = {}
+    for row in counts:
+        for i, n in enumerate(row):
+            if n:
+                sums[i] = sums.get(i, 0) + n
+    all_names = sum(totals)
+    per_word = []
+    for i in sorted(sums, key=lambda i: (-sums[i], i))[:top]:
+        s = sums[i] / all_names
+        col = [row[i] if i < len(row) else 0 for row in counts]
+        z = [(col[k] / totals[k] - col[k + 1] / totals[k + 1]) ** 2 / (s * (1 / totals[k] + 1 / totals[k + 1]))
+             for k in range(len(col) - 1) if totals[k] and totals[k + 1]]
+        if z:
+            per_word.append(sum(z) / len(z))
+    if not per_word:
+        return 1.0
+    per_word.sort()
+    mid = len(per_word) // 2
+    med = per_word[mid] if len(per_word) % 2 else (per_word[mid - 1] + per_word[mid]) / 2
+    return round(max(1.0, med), 2)
+
+
+def cloud(con, D, bn_vocab: list[str]) -> dict[str, dict]:
+    """Weekly word counts for the word cloud, so a reader can total any run of weeks.
+    Business names use the words of the word index. Company names use the words that some year used in at
+    least WORD_MIN_YEAR company names from CO_WORD_MIN_POSTCODES different postcodes (the ABR's main
+    business location), a floor that one family's or one formation agent's companies cannot pass.
+    STOPWORDS are left out of both. Returns files by name: "index", then per register "{reg}-recent"
+    (the last CLOUD_RECENT_WEEKS weeks) and "{reg}-{year}" (the weeks whose Monday falls in that year).
+    Each count file names its own columns, because the word order changes with every publish and a reader's
+    tab may hold an older index."""
+    co_vocab = [w for (w,) in con.execute(f"""
+        SELECT DISTINCT word FROM (
+            SELECT word FROM co_words WHERE reg_dt BETWEEN $a AND $b AND regexp_matches(word, '[A-Z]') AND length(word) >= 2
+            GROUP BY word, year(reg_dt)
+            HAVING count(*) >= {WORD_MIN_YEAR} AND count(DISTINCT postcode) >= {CO_WORD_MIN_POSTCODES})""",
+        {"a": D.co_reg_from, "b": D.week_end}).fetchall()]
+    files: dict[str, dict] = {}
+    registers = {}
+    for reg, words_table, table, start, vocab in (("bn", "bn_words", "bn", D.bn_from, bn_vocab),
+                                                  ("co", "co_words", "co", D.co_reg_from, co_vocab)):
+        weeks = _weeks(start, D.week_end)
+        p = {"a": start, "b": D.week_end, "w": sorted(set(vocab) - STOPWORDS)}
+        _x(con, f"""CREATE OR REPLACE TEMP TABLE cv AS
+            SELECT word, row_number() OVER (ORDER BY count(*) DESC, word) - 1 AS i FROM {words_table}
+            WHERE reg_dt BETWEEN $a AND $b AND word IN (SELECT unnest($w::VARCHAR[])) GROUP BY word""", p)
+        order = [w for (w,) in con.execute("SELECT word FROM cv ORDER BY i").fetchall()]
+        sparse = {wk: (ix, ns) for wk, ix, ns in _x(con, f"""
+            SELECT wk, list(i ORDER BY i), list(n ORDER BY i) FROM (
+                SELECT date_trunc('week', reg_dt)::DATE wk, i, count(*) n FROM {words_table} JOIN cv USING (word)
+                WHERE reg_dt BETWEEN $a AND $b GROUP BY ALL) GROUP BY wk""", p).fetchall()}
+        totals = _series(con, f"SELECT date_trunc('week', reg_dt)::DATE, count(*) FROM {table} WHERE reg_dt BETWEEN $a AND $b GROUP BY 1",
+                         p, weeks)
+        counts = []
+        for wk in weeks:                     # dense per week, in word order (most used first), trailing zeros cut
+            ix, ns = sparse.get(wk, ([], []))
+            row = [0] * (ix[-1] + 1 if ix else 0)
+            for i, n in zip(ix, ns):
+                row[i] = n
+            counts.append(row)
+
+        def part(sel: list[int]) -> dict:
+            width = max((len(counts[k]) for k in sel), default=0)
+            return {"weeks": [iso(weeks[k]) for k in sel], "words": order[:width], "total": [totals[k] for k in sel],
+                    "counts": [counts[k] for k in sel]}
+
+        years = sorted({w.year for w in weeks})
+        for y in years:
+            files[f"{reg}-{y}"] = part([k for k, w in enumerate(weeks) if w.year == y])
+        recent = list(range(max(0, len(weeks) - CLOUD_RECENT_WEEKS), len(weeks)))
+        files[f"{reg}-recent"] = part(recent)
+        settled = [k for k in recent if weeks[k] < D.provisional_from]
+        registers[reg] = {"from": iso(weeks[0]), "to": iso(D.week_end), "years": years,
+                          "recent_from": iso(weeks[recent[0]]), "words": order,
+                          "dispersion": dispersion([counts[k] for k in settled], [totals[k] for k in settled])}
+    files["index"] = {"recent_weeks": CLOUD_RECENT_WEEKS, "provisional_from": iso(D.provisional_from),
+                      "min_names_in_a_year": WORD_MIN_YEAR, "min_holders_in_a_year": WORD_MIN_HOLDERS,
+                      "min_postcodes_in_a_year": CO_WORD_MIN_POSTCODES, "registers": registers}
+    return files
 
 
 # ---------------------------------------------------------------- places and who is starting

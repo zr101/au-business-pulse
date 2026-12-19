@@ -13,6 +13,7 @@ const DOWNLOADS = [
   ['api/v1/industries.json', 'Names per industry and division: 13 and 52 weeks, each year, each month'],
   ['api/v1/words/index.json', 'Every searchable word, with yearly and monthly totals; counts per word in words/A.json to words/Z.json'],
   ['api/v1/words_rising.json', 'Words rising and falling fastest, with likely ranges'],
+  ['api/v1/cloud/index.json', 'Word cloud word lists; weekly counts per word, one file per register and year (cloud/bn-2012.json…) plus the last two years (cloud/bn-recent.json, cloud/co-recent.json)'],
   ['api/v1/themes.json', 'Followed themes (AI, padel, NDIS…) by year and month'],
   ['api/v1/places.json', 'States per 10,000 residents, and postcodes with at least 20 new names'],
   ['api/v1/starting.json', 'Holders of new names: type, age of ABN, GST; active ABNs by status month'],

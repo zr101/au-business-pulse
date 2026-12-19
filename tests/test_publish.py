@@ -77,8 +77,13 @@ def test_publish_files(published):
     assert not [kw for r in ind.values() for c in r["categories"] for kw in c["top_keywords"] if kw[1] < metrics.WORD_MIN_YEAR]
     assert _load(ctx, "starting.json")["bn_holders"]["abn_age_days"]["status_changed"] == 2
     assert _load(ctx, "words/index.json")["words"] == []       # no fixture word reaches the floors
+    cloud = _load(ctx, "cloud/index.json")["registers"]
+    assert cloud["bn"]["words"] == cloud["co"]["words"] == []   # nor the company floor
+    recent = _load(ctx, "cloud/bn-recent.json")
+    assert recent["weeks"][-1] == "2099-01-26" and recent["total"][-1] == tiles["bn_registrations"]["week"]
     for rel in ("series/bn_weekly.json", "series/co_weekly.json", "series/monthly.json", "themes.json",
-                "words_rising.json", "places.json", "starting.json", "classifier.json", "health.json", "words/index.json"):
+                "words_rising.json", "places.json", "starting.json", "classifier.json", "health.json", "words/index.json",
+                "cloud/index.json", "cloud/co-recent.json", "cloud/bn-2099.json"):
         assert _load(ctx, rel)["meta"]["schema_version"] == 1
     csvs = sorted(p.name for p in (ctx.data / "csv").iterdir())
     assert "bn_weekly.csv" in csvs and all(
@@ -101,6 +106,7 @@ def test_frozen_week_words_stay_searchable(published):
     (weeks / "2099-01-19.json").write_text(json.dumps(old))
     publish.run(published)
     assert "PLUMBING" in _load(published, "words/index.json")["words"]     # below the floors, but linked for good
+    assert "PLUMBING" in _load(published, "cloud/index.json")["registers"]["bn"]["words"]
 
 
 def test_frozen_week_is_never_rewritten(published):
