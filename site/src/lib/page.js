@@ -149,7 +149,6 @@ export async function initPage() {
   return meta
 }
 
-/** Show a failure where content should be, without hiding the rest of the page. */
 /** Scroll to the URL's #fragment once a page has built it: figures are created after their data loads,
  * too late for the browser's own scroll. */
 export function scrollToHash() {
@@ -158,6 +157,7 @@ export function scrollToHash() {
   if (id) document.getElementById(id)?.scrollIntoView()
 }
 
+/** Show a failure where content should be, without hiding the rest of the page. */
 export function failed(el, err) {
   fill(el, h('p', { class: 'error' }, `Sorry, this part could not be loaded: ${err.message}.`))
   console.error(err)

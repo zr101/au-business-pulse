@@ -46,8 +46,9 @@ extract, change, it:
 2. **Classifies** every name into an industry with open keyword rules
    ([`rules/industry_rules.yaml`](rules/industry_rules.yaml)). No AI model or paid service
    runs in the pipeline.
-3. **Publishes** aggregate counts to [`data/`](data/), checks that no output contains a
-   registered name or a valid ABN, commits the result and redeploys the site.
+3. **Publishes** aggregate counts to [`data/`](data/), checks that no multi-word text in the
+   output is a registered name and no number is a valid ABN, commits the result and redeploys
+   the site.
 
 Pushing a change to the code, rules or site republishes from the existing archive.
 
@@ -68,16 +69,19 @@ Pushing a change to the code, rules or site republishes from the existing archiv
   several business names.
 
 Found a wrong industry or a number that looks off? [Open an issue](https://github.com/zr101/au-business-pulse/issues)
-or suggest a rule change by pull request. Every rule change is measured against the labelled
-names, in CI and again before each publish, and is not published if its precision falls below
-85% or more than a point below the recorded baseline.
+or suggest a rule change by pull request. Every rule change is measured against the held-out
+company-held names, in CI and again before each publish, and is not published if their precision
+falls below 85% or more than a point below the recorded baseline. The sole-trader sample is kept
+private in the encrypted state; it is measured and reported with each publish, but does not gate.
 
 ## Privacy
 
 The pipeline never reads the ABR's legal-name fields, so individuals' legal names never
 enter it. Published files hold counts, and single words only once at least 20 names from at
-least 10 different holders used them in a year, so one business filing many names can't make
-a word appear. A check in every build fails the publish if any multi-word text in the output
+least 10 different holders used them in a year, so one business filing a batch of names can't
+make a word appear. Holders are distinct ABNs. ASIC no longer shows the ABN of a cancelled name,
+so for those the names registered on one day count as one holder, and a business that filed on
+ten or more different days could still count as several. A check in every build fails the publish if any multi-word text in the output
 (other than our own category names, keywords and labels) equals a registered name, or any
 number passes the ABN checksum. Logs, which are public, print counts only.
 

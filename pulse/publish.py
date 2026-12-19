@@ -181,7 +181,8 @@ def run(ctx: Ctx) -> dict:
     co = metrics.co_weekly(con, D)
     abn = metrics.abn_flows(con, D)
     rise = metrics.rising(con, D)
-    index, shards = metrics.words(con, D, also=[r["word"] for r in rise["rising"] + rise["falling"]])
+    listed = {r["word"] for r in rise["rising"] + rise["falling"]} | _frozen_words(ctx)
+    index, shards = metrics.words(con, D, also=sorted(listed))
     ind = metrics.industries(con, D, rules)
     gold = _gold(rules, sdir)
     out = {
@@ -437,6 +438,12 @@ def _privacy_check(con: duckdb.DuckDBPyConnection, stage: Path, vocab: set[str])
 
 
 # ---------------------------------------------------------------- frozen weeks and feed
+
+def _frozen_words(ctx: Ctx) -> set[str]:
+    """The rising words of every frozen week: their pages link to the word lookup for good."""
+    return {w for p in (ctx.data / "weeks").glob("*.json") if p.name != "index.json"
+            for w in json.loads(p.read_text()).get("rising_words", [])}
+
 
 def _freeze_week(ctx: Ctx, D: Dates, out: dict) -> None:
     """Write data/weeks/<monday>.json the first time a week is the reporting week; never rewrite it."""

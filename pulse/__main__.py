@@ -14,16 +14,23 @@ from . import backfill, capture, publish, sources, state
 from .util import PulseError, default_ctx, log, read_json
 
 
+def _site_url() -> str:
+    """The Pages site of the repository this runs in: a fork serves its own."""
+    owner, _, name = os.environ.get("GITHUB_REPOSITORY", "").partition("/")
+    return f"https://{owner.lower()}.github.io/{name}/" if name else publish.SITE_URL
+
+
 def _deployed_built_at() -> str | None:
     """built_at of the meta.json the live site serves: "" if it serves none, None if the site can't be read."""
-    req = urllib.request.Request(publish.SITE_URL + "data/api/v1/meta.json", headers={"User-Agent": sources.USER_AGENT})
+    req = urllib.request.Request(_site_url() + "data/api/v1/meta.json", headers={"User-Agent": sources.USER_AGENT})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
-            return json.load(r).get("built_at") or ""
+            meta = json.load(r)
     except urllib.error.HTTPError as e:
         return "" if e.code == 404 else None
-    except (OSError, ValueError):
+    except Exception:  # unreachable, cut short or not JSON: no evidence either way, so never block the run
         return None
+    return (meta.get("built_at") or "") if isinstance(meta, dict) else None
 
 
 def _check(github_output: str | None) -> None:

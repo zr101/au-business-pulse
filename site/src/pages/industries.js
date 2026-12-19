@@ -161,13 +161,16 @@ function detail(ind) {
 
     const wtitle = `The words that placed ${noun} in ${c.name}`
     const rows = c.top_keywords.map(([k, n]) => ({ label: k, value: n, display: int(n) }))
-    words.title(wtitle).sub('The most common deciding words, last 52 weeks. A word is shown once at least 20 names used it.')
+    const floor = state.register === 'bn'
+      ? `${ind.min_keyword_names} or more names from ${ind.min_keyword_holders} or more different holders`
+      : `${ind.min_keyword_names} or more companies`
+    words.title(wtitle).sub(`The most common deciding words, last 52 weeks. A word is shown once ${floor} used it.`)
       .note('The full keyword list is in ',
       h('a', { href: 'https://github.com/zr101/au-business-pulse/blob/main/rules/industry_rules.yaml' }, 'the open rules file'),
       '. Suggest a fix by pull request.')
     words.draw((body, width) => {
       if (rows.length) return rankBars(body, width, { title: wtitle, rows })
-      fill(body, h('p', { class: 'empty' }, `No deciding word was used by 20 or more ${unit()} in this industry in the last 52 weeks.`))
+      fill(body, h('p', { class: 'empty' }, `No deciding word was used by ${floor} in this industry in the last 52 weeks.`))
       return null
     })
     words.data({ columns: [{ key: 'label', label: 'Word' }, { key: 'value', label: 'Names', num: true, format: int }], rows })

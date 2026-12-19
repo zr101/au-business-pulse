@@ -31,12 +31,25 @@ function table(title, columns, rows) {
 }
 
 /** Wrap an exported chart SVG with its title and source line, using concrete colours. */
+/** Break text at spaces into lines of at most n characters; a longer word gets a line to itself. */
+function wrapText(text, n) {
+  const lines = []
+  for (const word of text.split(' ')) {
+    const last = lines.length - 1
+    if (last >= 0 && lines[last].length + 1 + word.length <= n) lines[last] += ` ${word}`
+    else lines.push(word)
+  }
+  return lines
+}
+
 function standalone(svg, title, source) {
   const src = svg.cloneNode(true)
   const w = Math.ceil(+src.getAttribute('width') || svg.getBoundingClientRect().width)
   const ht = Math.ceil(+src.getAttribute('height') || svg.getBoundingClientRect().height)
-  const pad = 20, top = 44, bottom = 40
-  const W = w + 2 * pad, H = ht + top + bottom
+  const pad = 20, top = 44
+  // A long source would run off a narrow chart, so wrap it, allowing 6px a character at 11px.
+  const lines = wrapText(`Source: ${source}. ${SITE}`, Math.floor(w / 6))
+  const W = w + 2 * pad, H = ht + top + 26 + 14 * lines.length
   src.setAttribute('x', pad)
   src.setAttribute('y', top)
   src.setAttribute('width', w)
@@ -46,7 +59,7 @@ function standalone(svg, title, source) {
   h('rect', { width: W, height: H, fill: colour('var(--page)') }),
   h('text', { x: pad, y: 28, 'font-size': 16, 'font-weight': 700, fill: colour('var(--ink)') }, title),
   src,
-  h('text', { x: pad, y: H - 16, 'font-size': 11, fill: colour('var(--ink-2)') }, `Source: ${source}. ${SITE}`))
+  ...lines.map((line, i) => h('text', { x: pad, y: ht + top + 24 + 14 * i, 'font-size': 11, fill: colour('var(--ink-2)') }, line)))
   return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(out)
 }
 

@@ -33,9 +33,11 @@ def _fixtures():
     bn.append(bn_row("TEST CANCELLED", _fmt(UPLOAD - timedelta(days=20)), status="Deregistered",
                      cancel=_fmt(UPLOAD - timedelta(days=6))))
     co.append(co_row("199999999", "TESTCO SUPER PTY LTD", _fmt(UPLOAD - timedelta(days=6)), subclass="PSTC"))
-    late = fake_abn(40)                                        # status began after the name was registered
+    late, gone = fake_abn(40), fake_abn(41)                    # ABNs restarted or cancelled since the name
     abr.append(abr_record(late, entity="PRV", status_from="20990203"))
+    abr.append(abr_record(gone, entity="PRV", status="CAN", status_from="20990110"))
     bn.append(bn_row("TEST LATE STATUS", _fmt(UPLOAD - timedelta(days=30)), abn=late))
+    bn.append(bn_row("TEST GONE STATUS", _fmt(UPLOAD - timedelta(days=30)), abn=gone))
     return abr, bn, co
 
 
@@ -73,7 +75,7 @@ def test_publish_files(published):
     assert ind["co"]["structural"]["super_trustee"]["w52"] == 1
     # each fixture keyword has fewer than 20 names, so none may be shown with its count
     assert not [kw for r in ind.values() for c in r["categories"] for kw in c["top_keywords"] if kw[1] < metrics.WORD_MIN_YEAR]
-    assert _load(ctx, "starting.json")["bn_holders"]["abn_age_days"]["status_changed"] == 1
+    assert _load(ctx, "starting.json")["bn_holders"]["abn_age_days"]["status_changed"] == 2
     assert _load(ctx, "words/index.json")["words"] == []       # no fixture word reaches the floors
     for rel in ("series/bn_weekly.json", "series/co_weekly.json", "series/monthly.json", "themes.json",
                 "words_rising.json", "places.json", "starting.json", "classifier.json", "health.json", "words/index.json"):
@@ -90,6 +92,15 @@ def test_publish_files(published):
 def test_no_names_in_public_files(published):
     text = "\n".join(p.read_text() for p in published.data.rglob("*") if p.is_file() and p.suffix in (".json", ".csv", ".xml"))
     assert "TESTSENTINEL" not in text and "TESTCO" not in text and "TEST0" not in text
+
+
+def test_frozen_week_words_stay_searchable(published):
+    weeks = published.data / "weeks"
+    old = json.loads((weeks / "2099-01-26.json").read_text())
+    old |= {"week": {**old["week"], "start": "2099-01-19", "end": "2099-01-25"}, "rising_words": ["PLUMBING"]}
+    (weeks / "2099-01-19.json").write_text(json.dumps(old))
+    publish.run(published)
+    assert "PLUMBING" in _load(published, "words/index.json")["words"]     # below the floors, but linked for good
 
 
 def test_frozen_week_is_never_rewritten(published):

@@ -57,8 +57,9 @@
       <div class="prose">
         <p class="note">The labels were made by three AI labellers (Claude) working independently, without seeing the rules or their answers; the label is the majority vote.
           They are a consistent second opinion, not expert judgement. Rules were tuned on a separate development sample; the figures above come from a held-out sample,
-          and the rule change above was decided after seeing it, so they may be slightly optimistic. Every change to the rules is checked against the same held-out sample
-          before it can go live, and is not published if precision falls below 85% or more than a point below the recorded baseline
+          and the rule change above was decided after seeing it, so they may be slightly optimistic. Every change to the rules is checked against the held-out company-held names
+          before it can go live, and is not published if their precision falls below 85% or more than a point below the recorded baseline; the
+          sole-trader sample is measured with each publish but does not block it
           (<a href="https://github.com/zr101/au-business-pulse/tree/main/rules/gold">labelled names and details</a>).</p>
       </div>
     </section>
@@ -86,8 +87,9 @@
           appears in any published file. Before anything is published, an automated check stops the run if any multi-word text in the output (other than our own
           category names, keywords and labels) matches a registered business or company name, or if any number could be an ABN.</p>
         <p>A single word is published only once, in some year, at least 20 business names from at least 10 different holders used it; the rising and falling
-          lists need 30 names from 15 holders, and a deciding keyword is shown with its count only once 20 names used it. So one business filing many names
-          can't make a word appear. Where ASIC no longer shows a cancelled name's ABN, the names registered on one day count as one holder.</p>
+          lists need 30 names from 15 holders, and a deciding keyword is shown with its count only once 20 names (for business names, from 10 holders) used it. So one business filing a batch of names
+          can't make a word appear. Where ASIC no longer shows a cancelled name's ABN, the names registered on one day count as one holder, so a business
+          that filed on many different days can still count as several.</p>
       </div>
     </section>
 

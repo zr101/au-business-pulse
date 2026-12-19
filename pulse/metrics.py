@@ -53,7 +53,7 @@ STOPWORDS = {"AND", "THE", "OF", "A", "AN", "BY", "FOR", "IN", "ON", "AT", "TO",
 WORD_MIN_YEAR = 20        # a word enters the word index once some year has this many names using it
 WORD_MIN_HOLDERS = 10     # ...from at least this many different holders in that same year
 RISE_MIN = 30             # names needed in one of the two windows to be listed as rising or falling
-RISE_MIN_HOLDERS = 15     # distinct holders needed, so one bulk filer cannot make a trend
+RISE_MIN_HOLDERS = 15     # distinct holders needed, so one filer's batch of names cannot make a trend
 POSTCODE_MIN = 20         # smallest postcode cell published
 TOP_KEYWORDS = 5
 # Who holds a business name, for the holder floors. ASIC drops the ABN from cancelled names, so where it
@@ -220,7 +220,8 @@ def industries(con, D, rules) -> dict:
     w13 = cal.window(D.week, 13)
     w52 = cal.window(D.week, 52)
     windows = {"w13": w13, "w13_prev": cal.year_ago(w13), "w52": w52, "w52_prev": cal.year_ago(w52)}
-    out = {"windows": {k: [iso(a), iso(b)] for k, (a, b) in windows.items()}, "registers": {}}
+    out = {"windows": {k: [iso(a), iso(b)] for k, (a, b) in windows.items()}, "registers": {},
+           "min_keyword_names": WORD_MIN_YEAR, "min_keyword_holders": WORD_MIN_HOLDERS}
     for reg, table, label in (("bn", "bn", "Business names"), ("co", "co", "Companies")):
         filt = ", ".join(f"count(*) FILTER (WHERE reg_dt BETWEEN ${k}_a AND ${k}_b) AS {k}" for k in windows)
         p = {f"{k}_{e}": d for k, w in windows.items() for e, d in zip("ab", w)}
@@ -297,7 +298,7 @@ def _monthly_categories(con, D, table: str, reg: str) -> dict:
 def words(con, D, also: list[str] = ()) -> tuple[dict, dict[str, dict]]:
     """The word index: names per year (since the series start) and per month (up to 36 months), for every
     word that some year used in at least WORD_MIN_YEAR names from WORD_MIN_HOLDERS holders, plus the words
-    in `also` (the rising and falling lists, so every listed word can be looked up).
+    in `also` (every word a published list links to) that were used since the series start.
     Returns (index, shards by first character)."""
     years = list(range(D.bn_from.year, D.week_end.year + 1))
     months = [m for m in cal.complete_months(D.week_end, 36) if m >= D.bn_from]

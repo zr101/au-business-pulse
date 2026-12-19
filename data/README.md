@@ -16,7 +16,8 @@ They contain **counts only**: no business names, no ABNs, no addresses. A single
 in the name-trend files only if, in some year, at least 20 new business names from at least 10
 different holders used it, or if it is on the rising or falling list (which needs 30 names
 from 15 holders). Holders are distinct ABNs; where ASIC no longer shows a cancelled name's ABN,
-the names registered on one day count as one holder.
+the names registered on one day count as one holder, so a business that filed on many different
+days can count as several.
 
 ## Conventions
 
@@ -69,8 +70,10 @@ earlier) and five `tiles`:
 | `co_deregistrations` | Companies deregistered; `comparison_from` is when a year-on-year comparison becomes possible |
 
 Each tile has `week` (the reporting week's count), `four_weeks`, `four_weeks_year_ago`,
-`change` (the ratio minus one, or `null`) and `note`. The `abn_new` tile has `four_weeks` and
-`four_weeks_year_ago` only once a year of weekly comparisons exists.
+`change` (the ratio minus one, or `null`) and `note`. The `abn_new` tile differs: while
+`pending` it has only `id`, `status`, `week` (`null`), `note` and `first_flow_expected`; after
+that it has `change`, and `four_weeks` and `four_weeks_year_ago` once a year of weekly
+comparisons exists.
 
 ### `api/v1/series/bn_weekly.json` · `co_weekly.json` · `monthly.json`
 
@@ -98,8 +101,9 @@ splits new and reactivated ABNs by holder type. Also `first_extract`, `latest_ex
 
 Names classified into industries by our [keyword rules](../rules/industry_rules.yaml).
 `windows` gives the date ranges `w13` (last 13 weeks), `w52` (last 52 weeks) and the same
-windows a year earlier (`w13_prev`, `w52_prev`). For each register in `registers.bn` and
-`registers.co`:
+windows a year earlier (`w13_prev`, `w52_prev`). `min_keyword_names` and `min_keyword_holders`
+are the floors for listing a keyword in `top_keywords` (the holder floor applies to business
+names only). For each register in `registers.bn` and `registers.co`:
 
 | Field | Meaning |
 |---|---|
@@ -140,7 +144,7 @@ Words used more (`rising`) or less (`falling`) often in the last 13 weeks (`wind
 the same weeks a year earlier (`year_ago`). Per word: `names` and `holders` in each period,
 `per_10k` rates, and `ratio_low`–`ratio_high`, a 95% range for the change in rate. Ranked by
 the near end of that range. `min_names` and `min_holders` are the thresholds for inclusion;
-the holder rule keeps one bulk filer from making a trend.
+the holder rule keeps one filer's batch of names from making a trend.
 
 ### `api/v1/themes.json`
 
