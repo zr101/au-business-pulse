@@ -1,0 +1,114 @@
+{
+  "attribution": "Contains data from the ASIC Business Names Dataset and ASIC Company Dataset (Australian Securities and Investments Commission) and the ABN Bulk Extract (Australian Business Register), published on data.gov.au under CC BY 3.0 AU (https://creativecommons.org/licenses/by/3.0/au/). Business-name cancellations from 2010 to 2025 also come from files of ASIC data published at https://github.com/nickjevershed/asic_business_names_register (no licence stated; used only for aggregate counts). Population: Australian Bureau of Statistics, CC BY 4.0. Changes: records combined, compared week to week, classified into industries by our keyword rules and aggregated to counts. ASIC, the ABR and the ABS do not endorse this project.",
+  "code_version": "8fa89995049a",
+  "compare": {
+    "current": [
+      "2026-11-23",
+      "2026-12-20"
+    ],
+    "holiday": false,
+    "year_ago": [
+      "2025-11-24",
+      "2025-12-21"
+    ]
+  },
+  "industry_movers": [
+    {
+      "id": "software_it",
+      "w13": 1056,
+      "w13_prev": 553
+    },
+    {
+      "id": "repairs",
+      "w13": 37,
+      "w13_prev": 69
+    },
+    {
+      "id": "media_publishing_telecom",
+      "w13": 594,
+      "w13_prev": 410
+    },
+    {
+      "id": "vehicle_sales",
+      "w13": 28,
+      "w13_prev": 50
+    },
+    {
+      "id": "ai",
+      "w13": 674,
+      "w13_prev": 492
+    },
+    {
+      "id": "personal_services",
+      "w13": 276,
+      "w13_prev": 210
+    }
+  ],
+  "published_at": "2026-12-23T10:20:30+00:00",
+  "rising_words": [
+    "LIST",
+    "DESK",
+    "TCG",
+    "WEB",
+    "SOFTWARE",
+    "SUNDAY",
+    "SORTED",
+    "STANDARD",
+    "FOUND",
+    "GAMES"
+  ],
+  "rules_version": "457061ccd8c8",
+  "schema_version": 1,
+  "tiles": [
+    {
+      "change": 0.1995,
+      "four_weeks": 32755,
+      "four_weeks_year_ago": 27307,
+      "id": "bn_registrations",
+      "note": null,
+      "week": 7846
+    },
+    {
+      "change": -0.2577,
+      "four_weeks": 22503,
+      "four_weeks_year_ago": 30316,
+      "id": "co_registrations",
+      "note": null,
+      "super_trustee": 507,
+      "week": 5666
+    },
+    {
+      "change": null,
+      "extract": "2026-12-23",
+      "id": "abn_new",
+      "new": 15989,
+      "note": "includes contractors and gig workers",
+      "reactivated": 9258,
+      "span_days": 7,
+      "status": "ok",
+      "week": 25247
+    },
+    {
+      "change": 0.2689,
+      "four_weeks": 37219,
+      "four_weeks_year_ago": 29332,
+      "id": "bn_cancellations",
+      "note": "lapsed or cancelled names: mostly not renewed, not closures",
+      "week": 6693
+    },
+    {
+      "change": null,
+      "comparison_from": "2027-01-11",
+      "four_weeks": 15736,
+      "four_weeks_year_ago": null,
+      "id": "co_deregistrations",
+      "note": null,
+      "week": 4646
+    }
+  ],
+  "week": {
+    "end": "2026-12-20",
+    "holiday": false,
+    "start": "2026-12-14"
+  }
+}

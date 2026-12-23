@@ -1,23 +1,32 @@
 {
   "captured": {
     "abr": {
-      "captured_at": "2026-12-18T12:53:30+00:00",
-      "extract_date": "2026-12-16",
+      "captured_at": "2026-12-23T10:19:24+00:00",
+      "events": {
+        "cancelled": 2635,
+        "gst_cancelled": 3654,
+        "gst_registered": 4076,
+        "new": 15989,
+        "new_cancelled": 13,
+        "reactivated": 9258,
+        "vanished": 70
+      },
+      "extract_date": "2026-12-23",
       "last_modified": {
-        "part1": "2026-12-15T22:13:02.783288",
-        "part2": "2026-12-15T22:14:37.864891"
+        "part1": "2026-12-22T21:35:28.720129",
+        "part2": "2026-12-22T21:36:57.613160"
       },
       "members": 20,
-      "records": 20751766
+      "records": 20767698
     },
     "bn": {
-      "captured_at": "2026-12-18T12:53:30+00:00",
-      "file_date": "2026-12-17",
+      "captured_at": "2026-12-23T10:19:24+00:00",
+      "file_date": "2026-12-22",
       "last_modified": {
-        "zip": "2026-12-17T23:43:40.782645"
+        "zip": "2026-12-22T19:36:20.476833"
       },
-      "max_reg": "2026-12-18",
-      "rows": 3326555
+      "max_reg": "2026-12-23",
+      "rows": 3331321
     },
     "co": {
       "captured_at": "2026-12-22T10:24:57+00:00",
